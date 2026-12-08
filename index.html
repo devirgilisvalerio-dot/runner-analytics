@@ -863,7 +863,7 @@ td b{ font-family:var(--font-mono); }
       </div>
       <div id="predInfoBody" style="display:none;padding:14px 18px 16px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:13.5px;line-height:1.6;color:var(--muted2);">
         <p style="margin:0 0 10px;">The estimate always uses <b style="color:var(--text)">all your runs over 4 km</b>: the distance and date filters don't change it. Only <b style="color:var(--text)">quality runs</b> count, meaning runs whose pace is within <b style="color:var(--text)">9%</b> of your best in the surrounding <b style="color:var(--text)">270 days</b>, so easy jogs don't drag it down.</p>
-        <p style="margin:0 0 10px;">Each run is adjusted to the race distance (a 10K at 5:00/km counts as a half at <b style="color:var(--text)">5:08/km</b>). The model then draws your <b style="color:var(--text)">improvement trend</b> and reads it at your <b style="color:var(--text)">last quality run</b>, so it never improves without new evidence. Recent runs weigh more (the weight halves every <b style="color:var(--text)">90 days</b>). Runs close to the race distance (±20%) always carry <b style="color:var(--text)">65%</b> of the weight, all others 35%. The trend is capped at <b style="color:var(--text)">5 s/km of improvement per month</b>. A 10K is never predicted slower than your half-marathon form implies.</p>
+        <p style="margin:0 0 10px;">Each run is adjusted to the race distance (a 10K at 5:00/km counts as a half at <b style="color:var(--text)">5:08/km</b>). The model then draws your <b style="color:var(--text)">improvement trend</b> and reads it at your <b style="color:var(--text)">last quality run</b>, so it never improves without new evidence. Recent runs weigh more (the weight halves every <b style="color:var(--text)">90 days</b>). Runs close to the race distance (±20%) always carry <b style="color:var(--text)">65%</b> of the weight, all others 35%. The trend is capped at <b style="color:var(--text)">5 s/km of improvement per month</b>. A 10K is never predicted slower than your half-marathon form implies. For the <b style="color:var(--text)">10K only</b>, the best 10 km inside any run of 12+ km also counts as a 10K effort, <b style="color:var(--text)">2% faster</b> (e.g. 4:45 in a half ≈ a 4:39 10K); this bonus never affects the half or the marathon.</p>
         <p style="margin:0 0 10px;"><b style="color:var(--text)">Shoe filter:</b> the trend stays the same. The prediction shifts by how much faster or slower your quality runs in that shoe were, with less weight when there are few of them and no shift with fewer than 3. New pairs count as the same shoe (Kip_Carb2 = Kip_Carb).</p>
         <p style="margin:0 0 10px;">If you haven't run for more than <b style="color:var(--text)">7 days</b>, the estimate slows by <b style="color:var(--text)">0.5% for each additional day off</b>, up to <b style="color:var(--text)">+20%</b> ("rust", counted across all runs).</p>
         <p style="margin:0 0 10px;"><b style="color:var(--text)">Endurance:</b> for the half and the marathon you need a <b style="color:var(--text)">20+ km run at least every 45 days</b>. After that, the estimate slows by <b style="color:var(--text)">1% per week</b>, up to <b style="color:var(--text)">+8%</b>.</p>
@@ -1428,7 +1428,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 19:30 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 20:02 CET</code></div>
   </div>
 </div>
 
@@ -3096,6 +3096,9 @@ const PRED_NEAR_SHARE   = 0.65;   // runs within ±20% of the race distance alwa
 const PRED_ENDUR_DAYS   = 45;     // half/marathon: a 20+ km run is expected at least every 45 days...
 const PRED_ENDUR_WEEK   = 0.01;   // ...otherwise +1% pace per week beyond that,
 const PRED_ENDUR_CAP    = 0.08;   // ...capped at +8%
+const PRED_SEG_KM       = 10;     // 10K only: the best 10 whole km inside any run ≥ PRED_SEG_MIN_RUN km...
+const PRED_SEG_MIN_RUN  = 12;
+const PRED_SEG_BONUS    = 0.02;   // ...counts as a 10K effort, 2% faster (user rule: 4:45 in a half ≈ 4:39 10K)
 const PRED_OPTIMAL      = 0.02;   // 'optimal' pace shown in green = standard prediction −2%
 const PRED_SHOE_WIN_DAYS = 60;   // shoe correction compares with other shoes' runs within ±60 days
 const PRED_DAY_MS       = 86400000;
@@ -3113,6 +3116,24 @@ function predShareSplit(ws, ds, wDist){
   const sN = ws.reduce((s, w, i) => s + (near[i] ? w : 0), 0), sO = ws.reduce((s, w, i) => s + (near[i] ? 0 : w), 0);
   if(sN > 0 && sO > 0) for(let i = 0; i < ws.length; i++) ws[i] *= near[i] ? PRED_NEAR_SHARE / sN : (1 - PRED_NEAR_SHARE) / sO;
   return ws;
+}
+// Best PRED_SEG_KM consecutive whole km inside each run ≥ PRED_SEG_MIN_RUN km, as a synthetic
+// 10 km effort improved by PRED_SEG_BONUS. Used ONLY for the 10K (never feeds half/marathon).
+function predSegments(pool){
+  const out = [];
+  pool.forEach(r => {
+    const sp = r.kmSplits || [];
+    if(r.distance < PRED_SEG_MIN_RUN || sp.length < PRED_SEG_KM) return;
+    let best = Infinity, win = 0;
+    for(let i = 0; i < sp.length; i++){
+      win += sp[i].paceSec;
+      if(i >= PRED_SEG_KM) win -= sp[i - PRED_SEG_KM].paceSec;
+      if(i >= PRED_SEG_KM - 1) best = Math.min(best, win);
+    }
+    if(isFinite(best) && best > 0) out.push({ date: r.date, distance: PRED_SEG_KM, shoe: r.shoe, segOf: r,
+      segRaw: best / PRED_SEG_KM, paceSecPerKm: best / PRED_SEG_KM * (1 - PRED_SEG_BONUS) });
+  });
+  return out;
 }
 function predQualityRuns(pool){
   const half = PRED_QWIN_DAYS / 2 * PRED_DAY_MS;
@@ -3162,6 +3183,11 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
   const wDist = races.map(d => longest > 0 ? Math.min(d, longest) : d);
   const trends = races.map((d, i) => predTrend(quality, d, nowMs, wDist[i]));
   if(trends.some(t => !t)) return null;
+  // 10K only: own trend over real runs + best-10-km segments (+2%)
+  const segIdx = races.indexOf(PRED_SEG_KM);
+  const segs = segIdx >= 0 ? predSegments(pool) : [];
+  const quality10 = segs.length ? predQualityRuns([...pool, ...segs].sort((a, b) => new Date(a.date) - new Date(b.date))) : null;
+  const segTrend = quality10 ? predTrend(quality10, PRED_SEG_KM, nowMs, wDist[segIdx]) : null;
   // read the trend at the LAST QUALITY RUN (+1 day), never later: no improvement without new evidence
   const lastQ = Math.max(...quality.map(r => new Date(r.date).getTime()));
   const tomorrow = Math.min(nowMs, lastQ) + PRED_DAY_MS;
@@ -3192,8 +3218,15 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
     });
   }
   const shoePaces = paces.slice();
-  // consistency across distances (Riegel equivalents)
+  // consistency across distances (Riegel equivalents) — on REAL-run trends only, so the 10K
+  // segment bonus can never pull the half/marathon faster
   paces = races.map((d, i) => Math.min(...races.map((d2, j) => paces[j] * Math.pow(d / d2, PRED_RIEGEL_EXP))));
+  // 10K: the segment-based trend (+ the same shoe shift) may only make the 10K faster
+  let segPace = null;
+  if(segTrend){
+    segPace = segTrend.at(tomorrow) + (shoePaces[segIdx] - trendPaces[segIdx]);
+    paces[segIdx] = Math.min(paces[segIdx], segPace);
+  }
   const consPaces = paces.slice();
   // wall: race longer than the longest run of the last 365 days (all runs)
   const wallPaces = paces.map((pc, i) => pc * (1 + PRED_WALL_K * (longest > 0 ? Math.max(0, (races[i] - longest) / longest) : 0)));
@@ -3203,7 +3236,15 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
   const endurMult = daysNo20 > PRED_ENDUR_DAYS ? 1 + Math.min(PRED_ENDUR_CAP, (daysNo20 - PRED_ENDUR_DAYS) / 7 * PRED_ENDUR_WEEK) : 1;
   const out = wallPaces.map((pc, i) => races[i] >= 20 ? pc * endurMult : pc);
   // breakdown for the click-through chart (openPredExplain)
-  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, wallPaces, longest, wDist, daysNo20, trendAt: tomorrow };
+  // chart view: for the 10K show the segment-based trend and its run set
+  const chartTrends = trends.slice(), chartQuality = races.map(() => quality);
+  const chartTrendPaces = trendPaces.slice(), chartShoePaces = shoePaces.slice();
+  if(segTrend){
+    chartTrends[segIdx] = segTrend; chartQuality[segIdx] = quality10;
+    chartTrendPaces[segIdx] = segTrend.at(tomorrow); chartShoePaces[segIdx] = segPace;
+  }
+  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, wallPaces, longest, wDist, daysNo20, trendAt: tomorrow,
+                 segs, chartTrends, chartQuality, chartTrendPaces, chartShoePaces };
   return out;
 }
 
@@ -3352,24 +3393,30 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closePredExpl
 function openPredExplain(i){
   if(!PRED_LAST || !PRED_LAST.paces) return;
   const { pool, races, nowMs, paces, rustMult } = PRED_LAST;
-  const D = races[i], det = paces.detail, trend = det.trends[i];
+  const D = races[i], det = paces.detail, trend = det.chartTrends[i];
   const finalPace = paces[i] * rustMult, tomorrowMs = nowMs + PRED_DAY_MS;
-  const qSet = new Set(det.quality), yearAgo = nowMs - 365 * PRED_DAY_MS, wD = det.wDist[i];
+  const qList = det.chartQuality[i], qSet = new Set(qList), yearAgo = nowMs - 365 * PRED_DAY_MS, wD = det.wDist[i];
   // weight = this run's share of the prediction (all quality runs sum to 100%)
   const rawW = r => Math.pow(0.5, (nowMs - new Date(r.date).getTime()) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, wD);
-  const totW = det.quality.reduce((s, r) => s + rawW(r), 0) || 1;
-  const pts0 = pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
+  // shares exactly as the model weighs them (recency × distance, then the 65/35 split)
+  const qW = predShareSplit(qList.map(rawW), qList.map(r => r.distance), wD);
+  const wOf = new Map(qList.map((r, k) => [r, qW[k]]));
+  const totW = qW.reduce((s, w) => s + w, 0) || 1;
+  const chartRuns = D === PRED_SEG_KM ? [...pool, ...det.segs.filter(sg => qSet.has(sg))] : pool;
+  const pts0 = chartRuns.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
     const used = qSet.has(r);
-    return { r, tm: new Date(r.date).getTime(), used, share: used ? rawW(r) / totW : 0, v: predNormPace(r, D) };
+    return { r, tm: new Date(r.date).getTime(), used, share: used ? (wOf.get(r) || 0) / totW : 0, v: predNormPace(r, D) };
   });
   const maxShare = Math.max(...pts0.map(p => p.share), 1e-9);
   const pctTxt = x => { const v = x * 100; return v >= 10 ? v.toFixed(0) : v >= 0.95 ? v.toFixed(1) : v >= 0.05 ? v.toFixed(1) : '&lt;0.1'; };
   const pts = pts0.map(({ r, tm, used, share, v }) => ({ tm, v, used, w: share / maxShare,
-    tip: `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight <b>' + pctTxt(share) + '%</b>' : 'not used: &gt;9% slower than the best nearby'}` }));
+    tip: r.segOf
+      ? `${r.date} · best 10 km inside ${r.segOf.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>segment pace <b>${paceStr(Math.round(r.segRaw))}</b> → counts as <b>${paceStr(Math.round(r.paceSecPerKm))}</b> (−2%)<br>weight <b>${pctTxt(share)}%</b>`
+      : `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight <b>' + pctTxt(share) + '%</b>' : 'not used: &gt;9% slower than the best nearby'}` }));
   const t0 = pts.length ? Math.min(...pts.map(p => p.tm)) : yearAgo;
   const sgn = v => (v > 0 ? '+' : '−') + Math.max(1, Math.abs(Math.round(v))) + ' s/km';
   const adj = [];
-  const dShoe = det.shoePaces[i] - det.trendPaces[i], dCons = det.consPaces[i] - det.shoePaces[i];
+  const dShoe = det.chartShoePaces[i] - det.chartTrendPaces[i], dCons = det.consPaces[i] - det.chartShoePaces[i];
   const dWall = det.wallPaces[i] - det.consPaces[i], dEndur = paces[i] - det.wallPaces[i], dRust = finalPace - paces[i];
   if(Math.abs(dShoe) >= 0.5) adj.push(`shoe ${sgn(dShoe)}`);
   if(Math.abs(dCons) >= 0.5) adj.push(`other distances ${sgn(dCons)}`);
