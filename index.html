@@ -699,15 +699,15 @@ td b{ font-family:var(--font-mono); }
         <div class="card-title"><span>Trend Performance</span> <span id="homeTrendRunTitle" style="font-size:12px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">— Running</span></div>
         <div class="chart-box-lg"><canvas id="homeTrendRun"></canvas></div>
         <div id="homePredStrip" style="display:none;margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
-          <div class="pred-card">
+          <div class="pred-card" onclick="openPredExplain(0)" style="cursor:pointer" title="Show how this is calculated">
             <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 L4 13.5 h5.5 L8.5 22 L20 9.5 h-5.5 z"/></svg>10K TOMORROW</div>
             <div class="pred-body"><div id="homePredTen" class="pred-val">—</div></div>
           </div>
-          <div class="pred-card">
+          <div class="pred-card" onclick="openPredExplain(1)" style="cursor:pointer" title="Show how this is calculated">
             <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="15.5" cy="4" r="2.2"/><path d="M12.8 7.2 c-.5.2-3.7 2-4.2 2.4-.5.4-.5 1.1-.1 1.5l2.3 2.2-1 4.9c-.1.7.3 1.3 1 1.4.7.1 1.3-.3 1.4-1l1-5c.1-.5-.1-1-.5-1.3l-1.3-1.2 2-1.2 1.3 1.9c.3.4.7.6 1.2.5l2.4-.5c.6-.1 1-.7.9-1.4-.1-.6-.7-1-1.4-.9l-1.6.3-1.7-2.4c-.4-.6-1.2-.8-1.8-.5z"/></svg>HALF MARATHON TOMORROW</div>
             <div class="pred-body"><div id="homePredHalf" class="pred-val">—</div></div>
           </div>
-          <div class="pred-card">
+          <div class="pred-card" onclick="openPredExplain(2)" style="cursor:pointer" title="Show how this is calculated">
             <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2 L11 9 H8.5 L6 3.5 Z M16 2 L18 3.5 L15.5 9 H13 Z"/><circle cx="12" cy="15.5" r="6"/><circle cx="12" cy="15.5" r="2.6" fill="var(--card2)"/></svg>MARATHON TOMORROW</div>
             <div class="pred-body"><div id="homePredMarathon" class="pred-val">—</div></div>
           </div>
@@ -867,15 +867,15 @@ td b{ font-family:var(--font-mono); }
     <div class="mini-filter" id="trendControlsRun"></div>
     <div class="chart-box-lg"><canvas id="performanceChart"></canvas></div>
     <div id="predictionStrip" style="display:none;margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
-      <div class="pred-card">
+      <div class="pred-card" onclick="openPredExplain(0)" style="cursor:pointer" title="Show how this is calculated">
         <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 L4 13.5 h5.5 L8.5 22 L20 9.5 h-5.5 z"/></svg>10K TOMORROW</div>
         <div class="pred-body"><div id="predTen" class="pred-val">—</div></div>
       </div>
-      <div class="pred-card">
+      <div class="pred-card" onclick="openPredExplain(1)" style="cursor:pointer" title="Show how this is calculated">
         <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="15.5" cy="4" r="2.2"/><path d="M12.8 7.2 c-.5.2-3.7 2-4.2 2.4-.5.4-.5 1.1-.1 1.5l2.3 2.2-1 4.9c-.1.7.3 1.3 1 1.4.7.1 1.3-.3 1.4-1l1-5c.1-.5-.1-1-.5-1.3l-1.3-1.2 2-1.2 1.3 1.9c.3.4.7.6 1.2.5l2.4-.5c.6-.1 1-.7.9-1.4-.1-.6-.7-1-1.4-.9l-1.6.3-1.7-2.4c-.4-.6-1.2-.8-1.8-.5z"/></svg>HALF MARATHON TOMORROW</div>
         <div class="pred-body"><div id="predHalf" class="pred-val">—</div></div>
       </div>
-      <div class="pred-card">
+      <div class="pred-card" onclick="openPredExplain(2)" style="cursor:pointer" title="Show how this is calculated">
         <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2 L11 9 H8.5 L6 3.5 Z M16 2 L18 3.5 L15.5 9 H13 Z"/><circle cx="12" cy="15.5" r="6"/><circle cx="12" cy="15.5" r="2.6" fill="var(--card2)"/></svg>MARATHON TOMORROW</div>
         <div class="pred-body"><div id="predMarathon" class="pred-val">—</div></div>
       </div>
@@ -887,10 +887,11 @@ td b{ font-family:var(--font-mono); }
         <span id="predInfoChev" style="margin-left:auto;transition:transform .2s;">▸</span>
       </div>
       <div id="predInfoBody" style="display:none;padding:14px 18px 16px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:13.5px;line-height:1.6;color:var(--muted2);">
-        <p style="margin:0 0 10px;">The estimate uses your <b style="color:var(--text)">last 15 runs over 4 km</b>. Recent runs count more than older ones.</p>
-        <p style="margin:0 0 10px;">Each run is adjusted to the race distance: the pace changes by about <b style="color:var(--text)">3.5% for every doubling (or halving) of distance</b>. So if your past runs are shorter than the target, the predicted pace is slower; if they're longer, it's faster; same distance, the pace stays unchanged.</p>
-        <p style="margin:0 0 10px;">If you haven't run for more than <b style="color:var(--text)">7 days</b>, the estimate slows by <b style="color:var(--text)">0.5% for each additional day off</b>, up to a maximum of <b style="color:var(--text)">+20%</b>. This "rust" counts days off your feet across <b style="color:var(--text)">all runs</b> — filtering to a single shoe won't trigger it.</p>
-        <p style="margin:0;">If the race is longer than your <b style="color:var(--text)">longest run in the last 365 days</b>, the extra distance is penalized: about <b style="color:var(--text)">+7.5% slower for every time the target distance exceeds your longest run</b> (for example, a marathon (42 km) is twice a 21 km longest run, so it's penalized ~7.5%).</p>
+        <p style="margin:0 0 10px;">The estimate always uses <b style="color:var(--text)">all your runs over 4 km</b>: the distance and date filters don't change it. Only <b style="color:var(--text)">quality runs</b> count, meaning runs whose pace is within <b style="color:var(--text)">8%</b> of your best in the surrounding <b style="color:var(--text)">270 days</b>, so easy jogs don't drag it down.</p>
+        <p style="margin:0 0 10px;">Each run is adjusted to the race distance (about <b style="color:var(--text)">3.5% per doubling of distance</b>). The model then draws your <b style="color:var(--text)">improvement trend</b> and reads it at <b style="color:var(--text)">tomorrow</b>, never further ahead. Recent runs weigh more (the weight halves every <b style="color:var(--text)">90 days</b>), and so do runs close to the race distance. The trend is capped at <b style="color:var(--text)">5 s/km of improvement per month</b>. A 10K is never predicted slower than your half-marathon form implies.</p>
+        <p style="margin:0 0 10px;"><b style="color:var(--text)">Shoe filter:</b> the trend stays the same. The prediction shifts by how much faster or slower your quality runs in that shoe were, with less weight when there are few of them and no shift with fewer than 3. New pairs count as the same shoe (Kip_Carb2 = Kip_Carb).</p>
+        <p style="margin:0 0 10px;">If you haven't run for more than <b style="color:var(--text)">7 days</b>, the estimate slows by <b style="color:var(--text)">0.5% for each additional day off</b>, up to <b style="color:var(--text)">+20%</b> ("rust", counted across all runs).</p>
+        <p style="margin:0;">If the race is longer than your <b style="color:var(--text)">longest run in the last 365 days</b> (all runs), it's penalized by about <b style="color:var(--text)">+7.5% for every time the race exceeds that run</b>. For example, a marathon after a 21 km longest run is ~7.5% slower.</p>
       </div>
     </div>
     <!-- SHOE ROTATION (moved under the trend predictions) -->
@@ -1450,7 +1451,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 16:51 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 17:41 CET</code></div>
   </div>
 </div>
 
@@ -3090,13 +3091,138 @@ function renderZoneLoadChart(canvasId, chartKey, data, sport, n, noteId){
 }
 
 /* ACWR */
+// ── RACE PREDICTION MODEL (running) ─────────────────────────────────────────
+// Filter-independent: always fitted on ALL runs (allRuns); the page filters never
+// change it, except the SHOE filter, which applies a per-shoe-model correction.
+//  1. Quality runs: a run counts if its distance-normalised pace is within
+//     PRED_QUALITY of the best normalised pace in the PRED_QWIN_DAYS window
+//     centred on it (easy jogs drop out by themselves).
+//  2. Per race distance: weighted linear trend (pace vs date) over the quality runs.
+//     Weight = recency (half-life PRED_HALFLIFE days) × distance similarity
+//     (full within ±20% of the race distance, Gaussian decay beyond).
+//     Slope clamped to [PRED_SLOPE_MIN, PRED_SLOPE_MAX] s/km per month, and the
+//     line is read only at "tomorrow" (never projected far ahead).
+//  3. Cross-distance consistency: a race is never slower than the Riegel
+//     equivalent of another race's prediction (a 10K can't be slower than the half implies).
+//  4. Shoe filter: mean residual of that shoe model's quality runs vs the trend,
+//     shrunk n/(n+3) and zero below 3 runs. Kip_Carb2 = Kip_Carb (trailing digits = new pair).
+//  5. Rust (days off) and the wall (race longer than longest run in 365 d): from ALL runs.
+const PRED_RIEGEL_EXP   = 0.05;   // pace shifts ~3.5% per doubling/halving of distance
+const PRED_QUALITY      = 0.08;   // quality run = within 8% of the best normalised pace nearby
+const PRED_QWIN_DAYS    = 270;    // ...nearby = 270-day window centred on the run (±135 d)
+const PRED_HALFLIFE     = 90;     // recency weight halves every 90 days
+const PRED_DIST_SIGMA   = 0.2;    // distance-similarity decay (log-distance units) beyond ±20%
+const PRED_SLOPE_MIN    = -5;     // max improvement: 5 s/km per month
+const PRED_SLOPE_MAX    = 3;      // max decline: 3 s/km per month
+const PRED_WALL_K       = 0.075;  // +7.5% per +100% beyond longest run
+const PRED_SHOE_MIN_N   = 3;
+const PRED_SHOE_WIN_DAYS = 60;   // shoe correction compares with other shoes' runs within ±60 days
+const PRED_DAY_MS       = 86400000;
+
+function shoeModel(name){ return String(name || '').replace(/\d+$/, ''); }
+function predNormPace(r, dist){ return r.paceSecPerKm * Math.pow(dist / r.distance, PRED_RIEGEL_EXP); }
+function predDistWeight(d, target){
+  const x = Math.abs(Math.log(d / target)), band = Math.log(1.2);
+  return x <= band ? 1 : Math.exp(-((x - band) ** 2) / (2 * PRED_DIST_SIGMA * PRED_DIST_SIGMA));
+}
+function predQualityRuns(pool){
+  const half = PRED_QWIN_DAYS / 2 * PRED_DAY_MS;
+  const t = pool.map(r => new Date(r.date).getTime());
+  const n10 = pool.map(r => predNormPace(r, 10));
+  return pool.filter((r, i) => {
+    let best = Infinity;
+    for(let j = 0; j < pool.length; j++) if(Math.abs(t[j] - t[i]) <= half && n10[j] < best) best = n10[j];
+    return n10[i] <= best * (1 + PRED_QUALITY);
+  });
+}
+// Weighted trend for one race distance; returns { at(dateMs) → pace, slope } or null.
+function predTrend(quality, dist, nowMs){
+  const xs = [], ys = [], ws = [];
+  quality.forEach(r => {
+    const tm = new Date(r.date).getTime();
+    const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, dist);
+    if(!(w > 0)) return;
+    xs.push((tm - nowMs) / PRED_DAY_MS / 30); ys.push(predNormPace(r, dist)); ws.push(w);
+  });
+  if(xs.length < 3) return null;
+  const W  = ws.reduce((a, b) => a + b, 0);
+  const mx = xs.reduce((s, x, i) => s + x * ws[i], 0) / W;
+  const my = ys.reduce((s, y, i) => s + y * ws[i], 0) / W;
+  const sxx = xs.reduce((s, x, i) => s + ws[i] * (x - mx) ** 2, 0);
+  let slope = sxx > 0 ? xs.reduce((s, x, i) => s + ws[i] * (x - mx) * (ys[i] - my), 0) / sxx : 0;
+  slope = Math.max(PRED_SLOPE_MIN, Math.min(PRED_SLOPE_MAX, slope));
+  return { slope, at: ms => my + slope * ((ms - nowMs) / PRED_DAY_MS / 30 - mx) };
+}
+// Active shoe models from the filter chips; null when no shoe filter is in effect.
+function predActiveShoeModels(){
+  const chips = [...document.querySelectorAll('.shoe-chip[data-shoe]')];
+  if(!chips.length) return null;
+  const on = chips.filter(c => c.classList.contains('active'));
+  if(!on.length || on.length === chips.length) return null;
+  return new Set(on.map(c => shoeModel(c.dataset.shoe)));
+}
+// Core model: predicted race paces (sec/km) before rust. Exposed for offline testing.
+function predictRacePaces(pool, races, nowMs, shoeModels){
+  const quality = predQualityRuns(pool);
+  const trends = races.map(d => predTrend(quality, d, nowMs));
+  if(trends.some(t => !t)) return null;
+  const tomorrow = nowMs + PRED_DAY_MS;
+  let paces = trends.map(t => t.at(tomorrow));
+  const trendPaces = paces.slice();
+  if(shoeModels){
+    // Local comparison (no extrapolation of the trend into the past): each quality run in the
+    // selected shoe vs the other shoes' quality runs within ±PRED_SHOE_WIN_DAYS, same race distance.
+    const own   = quality.filter(r =>  shoeModels.has(shoeModel(r.shoe)));
+    const other = quality.filter(r => !shoeModels.has(shoeModel(r.shoe)));
+    paces = paces.map((pc, i) => {
+      let sw = 0, sr = 0, n = 0;
+      own.forEach(r => {
+        const tm = new Date(r.date).getTime();
+        let nw = 0, ns = 0;
+        other.forEach(o => {
+          const dt = Math.abs(new Date(o.date).getTime() - tm) / PRED_DAY_MS;
+          if(dt > PRED_SHOE_WIN_DAYS) return;
+          const w = predDistWeight(o.distance, races[i]) * predDistWeight(o.distance, r.distance);
+          nw += w; ns += w * predNormPace(o, races[i]);
+        });
+        if(nw <= 0) return;
+        const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, races[i]);
+        sw += w; sr += w * (predNormPace(r, races[i]) - ns / nw); n++;
+      });
+      if(n < PRED_SHOE_MIN_N || sw <= 0) return pc;
+      return pc + (n / (n + 3)) * sr / sw;
+    });
+  }
+  const shoePaces = paces.slice();
+  // consistency across distances (Riegel equivalents)
+  paces = races.map((d, i) => Math.min(...races.map((d2, j) => paces[j] * Math.pow(d / d2, PRED_RIEGEL_EXP))));
+  const consPaces = paces.slice();
+  // wall: race longer than the longest run of the last 365 days (all runs)
+  const yearAgo = nowMs - 365 * PRED_DAY_MS;
+  const longest = Math.max(0, ...pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => r.distance));
+  const out = paces.map((pc, i) => pc * (1 + PRED_WALL_K * (longest > 0 ? Math.max(0, (races[i] - longest) / longest) : 0)));
+  // breakdown for the click-through chart (openPredExplain)
+  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, longest };
+  return out;
+}
+
 function renderPredictions(data) {
   const strip    = document.getElementById('predictionStrip');
   const infoBar  = document.getElementById('predInfoBar');
   const homeStrip = document.getElementById('homePredStrip');
-  // Usable runs: must have a pace and be >= 4 km (shorter runs don't predict race pace)
-  const sorted = [...data].filter(r => r.paceSecPerKm && r.distance >= 4).sort((a,b) => new Date(a.date)-new Date(b.date));
-  if(sorted.length < 3) {
+  // Model pool = ALL runs ≥ 4 km with a pace (filters don't change the model; see above).
+  const source = (allRuns && allRuns.length) ? allRuns : data;
+  const pool = source.filter(r => r.paceSecPerKm && r.distance >= 4).sort((a,b) => new Date(a.date)-new Date(b.date));
+  const now = new Date();
+  const races = [
+    { dist: 10,      el: 'predTen',      home: 'homePredTen' },
+    { dist: 21.0975, el: 'predHalf',     home: 'homePredHalf' },
+    { dist: 42.195,  el: 'predMarathon', home: 'homePredMarathon' },
+  ];
+  const shoeSel = predActiveShoeModels();
+  const paces = pool.length >= 3 ? predictRacePaces(pool, races.map(r => r.dist), now.getTime(), shoeSel) : null;
+  PRED_LAST = null;
+  if(!paces) {
     strip.style.display = 'none';
     if(infoBar) infoBar.style.display = 'none';
     if(homeStrip) homeStrip.style.display = 'none';
@@ -3106,21 +3232,8 @@ function renderPredictions(data) {
   if(infoBar) infoBar.style.display = '';
   if(homeStrip) homeStrip.style.display = 'grid';
 
-  // Last 15 runs, square-root weighted so recent form leans the estimate without
-  // dominating it (oldest w=√1 … newest w=√15 ≈ 3.9; ratio bounded ~3.9:1)
-  const recent  = sorted.slice(-15);
-  const weights = recent.map((_, i) => Math.sqrt(i + 1));
-  const totalW  = weights.reduce((a, b) => a + b, 0);
-
-  const now = new Date();
-
-  // Inactivity ("rust"): +0.5% per day beyond 7 days off, capped at +20%.
-  // Rust measures time off your FEET, not time off a specific shoe — so it's
-  // computed from the most recent run across ALL runs (allRuns), never the
-  // filtered subset. Filtering to one shoe (e.g. race-day Kip_Carb) must not
-  // fake rust just because you trained the last 6 months in a different shoe.
-  const rustPool = (allRuns && allRuns.length) ? allRuns : sorted;
-  const lastRunDate = new Date(Math.max(...rustPool.map(r => new Date(r.date).getTime())));
+  // Inactivity ("rust"): +0.5% per day beyond 7 days off, capped at +20%, from ALL runs.
+  const lastRunDate = new Date(Math.max(...pool.map(r => new Date(r.date).getTime())));
   const daysSinceLastRun = Math.floor((now - lastRunDate) / 86400000);
   const rustMult = daysSinceLastRun > 7 ? 1 + Math.min(0.20, (daysSinceLastRun - 7) * 0.005) : 1;
   const rustPct  = Math.round((rustMult - 1) * 100);
@@ -3128,40 +3241,118 @@ function renderPredictions(data) {
     ? '<span style="font-size:11px;color:var(--red);margin-left:8px;font-family:var(--font-mono)">+' + rustPct + '% rust</span>'
     : '';
 
-  // Longest run in the last 365 rolling days — "proof of distance" for the wall penalty
-  const yearAgo = new Date(now.getTime() - 365 * 86400000);
-  const longestRun = Math.max(0, ...data.filter(r => r.distance > 0 && new Date(r.date) >= yearAgo).map(r => r.distance));
-
-  const RIEGEL_EXP = 0.05;   // pace shifts ~3.5% per doubling/halving of distance
-  const WALL_K     = 0.075;  // untrained-distance penalty per +100% beyond longest run
-
-  // Per-race predicted pace (sec/km):
-  //   1. normalize each run's pace to the race distance (Riegel), weight-average
-  //   2. apply rust, then the wall penalty for distance beyond your longest run
-  function racePace(raceDist) {
-    const base = recent.reduce((s, r, i) =>
-      s + r.paceSecPerKm * Math.pow(raceDist / r.distance, RIEGEL_EXP) * weights[i], 0) / totalW;
-    const overshoot = longestRun > 0 ? Math.max(0, (raceDist - longestRun) / longestRun) : 0;
-    const wallMult  = 1 + WALL_K * overshoot;
-    return base * rustMult * wallMult;
-  }
-
   const predHTML = (finSec, paceSec) =>
     '<span style="color:var(--text)">' + secondsToTime(Math.round(finSec)) + '</span>' +
     '<span style="font-size:14px;color:var(--muted2);margin-left:12px;font-family:var(--font-mono)">' + paceStr(Math.round(paceSec)) + ' /km</span>' + rustTag;
 
-  const races = [
-    { dist: 10,      el: 'predTen',      home: 'homePredTen' },
-    { dist: 21.0975, el: 'predHalf',     home: 'homePredHalf' },
-    { dist: 42.195,  el: 'predMarathon', home: 'homePredMarathon' },
-  ];
-  races.forEach(rc => {
-    const paceSec = racePace(rc.dist);
+  PRED_LAST = { pool, races: races.map(r => r.dist), nowMs: now.getTime(), paces, rustMult, shoeSel };
+  races.forEach((rc, i) => {
+    const paceSec = paces[i] * rustMult;
     const html = predHTML(paceSec * rc.dist, paceSec);
     document.getElementById(rc.el).innerHTML = html;
     if(homeStrip) document.getElementById(rc.home).innerHTML = html;
   });
 }
+
+// ── PREDICTION CLICK-THROUGH (option A): trend chart for one race ──────────
+let PRED_LAST = null;
+const PRED_LABELS = ['10K tomorrow', 'Half marathon tomorrow', 'Marathon tomorrow'];
+function closePredExplain(){ const o = document.getElementById('predExplain'); if(o) o.remove(); }
+function openPredExplain(i){
+  if(!PRED_LAST || !PRED_LAST.paces) return;
+  closePredExplain();
+  const { pool, races, nowMs, paces, rustMult, shoeSel } = PRED_LAST;
+  const D = races[i], det = paces.detail, trend = det.trends[i];
+  const finalPace = paces[i] * rustMult;
+  const qSet = new Set(det.quality);
+  const yearAgo = nowMs - 365 * PRED_DAY_MS;
+  const pts = pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
+    const tm = new Date(r.date).getTime(), q = qSet.has(r);
+    const w = q ? Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, D) : 0;
+    return { r, tm, n: predNormPace(r, D), q, w };
+  });
+  const tomorrow = nowMs + PRED_DAY_MS;
+  const tFrom = pts.length ? Math.min(...pts.map(p => p.tm)) : yearAgo, tTo = nowMs + 6 * PRED_DAY_MS;
+  const qN = pts.filter(p => p.q).map(p => p.n);
+  const yLo = Math.min(...pts.map(p => p.n), finalPace, trend.at(tomorrow)) - 8;
+  const yHi = Math.min(Math.max(...pts.map(p => p.n), finalPace, trend.at(tFrom)) + 8, (qN.length ? Math.max(...qN) : finalPace) + 150);
+  const W = 720, H = 270, L = 44, R = 78, T = 14, B = 22;
+  const X = t => L + (t - tFrom) / (tTo - tFrom) * (W - L - R);
+  const Y = v => T + (Math.min(yHi, Math.max(yLo, v)) - yLo) / (yHi - yLo) * (H - T - B);   // faster = higher
+  let g = '';
+  const step = (yHi - yLo) > 120 ? 30 : 15;
+  for(let v = Math.ceil(yLo / step) * step; v <= yHi; v += step)
+    g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${paceStr(v)}</text>`;
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const first = new Date(tFrom);
+  for(let d = new Date(first.getFullYear(), first.getMonth() + 1, 1); d.getTime() <= tTo; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
+    g += `<text x="${X(d.getTime())}" y="${H-6}" text-anchor="middle">${MON[d.getMonth()]}</text>`;
+  g += `<line x1="${X(tFrom)}" y1="${Y(trend.at(tFrom))}" x2="${X(tomorrow)}" y2="${Y(trend.at(tomorrow))}" stroke="#e8edf3" stroke-width="2" stroke-opacity=".75"/>`;
+  g += `<text x="${X(tFrom)+6}" y="${Math.max(T+8, Y(trend.at(tFrom))-8)}" style="fill:var(--muted2)">trend ${trend.slope.toFixed(1)} s/km per month</text>`;
+  pts.forEach((p, k) => {
+    if(p.n > yHi) return;
+    const rad = p.q ? 4 + 9 * Math.sqrt(p.w) : 3.5;
+    g += `<circle class="pe-pt" data-k="${k}" cx="${X(p.tm)}" cy="${Y(p.n)}" r="${rad.toFixed(1)}" fill="${p.q ? '#ff6b4a' : '#5b6b7d'}" fill-opacity="${p.q ? .9 : .55}" stroke="var(--card2)" stroke-width="2"/>`;
+  });
+  // tomorrow: from the end of the trend line to the final prediction (shoe / wall / rust shown as a dashed step)
+  const tx = X(tomorrow), tyT = Y(trend.at(tomorrow)), tyF = Y(finalPace);
+  if(Math.abs(finalPace - trend.at(tomorrow)) >= 1)
+    g += `<line x1="${tx}" x2="${tx}" y1="${tyT}" y2="${tyF}" stroke="#00e676" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  g += `<circle cx="${tx}" cy="${tyF}" r="7" fill="#00e676" stroke="var(--card2)" stroke-width="2"/>`;
+  g += `<text x="${tx+11}" y="${tyF+4}" style="fill:var(--text);font-weight:700">${paceStr(Math.round(finalPace))}</text><text x="${tx+11}" y="${tyF+16}">tomorrow</text>`;
+  // what moved tomorrow's point away from the trend line
+  const parts = [];
+  const dShoe = det.shoePaces[i] - det.trendPaces[i], dCons = det.consPaces[i] - det.shoePaces[i];
+  const dWall = paces[i] - det.consPaces[i], dRust = finalPace - paces[i];
+  const sgn = v => (v > 0 ? '+' : '−') + Math.abs(Math.round(v)) + ' s/km';
+  if(Math.abs(dShoe) >= 0.5) parts.push(`shoe ${dShoe > 0 ? "+" : "−"}${Math.max(1, Math.abs(Math.round(dShoe)))} s/km`);
+  if(Math.abs(dCons) >= 1) parts.push(`matched to your other distances ${sgn(dCons)}`);
+  if(Math.abs(dWall) >= 1) parts.push(`longer than your longest run (${det.longest.toFixed(1)} km) ${sgn(dWall)}`);
+  if(Math.abs(dRust) >= 1) parts.push(`rust ${sgn(dRust)}`);
+  const used = pts.filter(p => p.q).length;
+  const distTxt = D === 10 ? '10 km' : D < 30 ? 'the half-marathon distance' : 'the marathon distance';
+  const dot = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:5px;vertical-align:-1px"></i>`;
+  const ov = document.createElement('div');
+  ov.id = 'predExplain';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(5,9,14,.72);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;';
+  ov.innerHTML = `
+    <div style="background:var(--card2);border:1px solid rgba(255,107,74,.35);border-radius:12px;padding:14px 16px;width:min(780px,100%);max-height:92vh;overflow:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+        <span style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase;">${PRED_LABELS[i]}</span>
+        <span onclick="closePredExplain()" style="cursor:pointer;color:var(--muted);font-size:18px;padding:0 4px;">✕</span>
+      </div>
+      <div style="font-family:var(--font-display);font-size:30px;font-weight:800;">${secondsToTime(Math.round(finalPace * D))}<span style="font-size:14px;color:var(--muted2);font-weight:500;margin-left:10px;font-family:var(--font-mono)">${paceStr(Math.round(finalPace))} /km</span></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-family:var(--font-mono);font-size:11.5px;color:var(--muted2);margin:6px 0 2px;">
+        <span>${dot('#ff6b4a')}quality run (used)</span>
+        <span>${dot('#5b6b7d')}not used (&gt;8% slower than the best nearby)</span>
+        <span>${dot('#00e676')}tomorrow</span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--font-mono);font-size:10px;fill:var(--muted)">${g}</svg>
+      <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5;">
+        Every run of the last 12 months, its pace converted to ${distTxt}. Bigger dot = more weight (recent and close to the race distance). ${used} of ${pts.length} runs used.
+        ${parts.length ? '<br>Tomorrow vs the trend line: ' + parts.join(' · ') + '.' : ''}
+        ${shoeSel ? '<br>Shoe filter: ' + [...shoeSel].join(', ') + '.' : ''}
+      </div>
+    </div>
+    <div id="peTip" style="position:fixed;pointer-events:none;background:#0d131b;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font:11.5px var(--font-mono);color:var(--text);display:none;z-index:1001;white-space:nowrap;"></div>`;
+  ov.addEventListener('click', e => { if(e.target === ov) closePredExplain(); });
+  document.body.appendChild(ov);
+  const tip = ov.querySelector('#peTip');
+  ov.querySelectorAll('.pe-pt').forEach(c => {
+    const p = pts[+c.dataset.k];
+    const show = e => {
+      tip.innerHTML = `${p.r.date} · ${p.r.distance} km${p.r.shoe && p.r.shoe !== 'N/A' ? ' · ' + p.r.shoe : ''}<br>real pace <b>${paceStr(Math.round(p.r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(p.n))}</b><br>${p.q ? 'quality run, weight ' + Math.round(p.w * 100) + '%' : 'not used: &gt;8% slower than the best nearby'}`;
+      tip.style.display = 'block';
+      const x = e.touches ? e.touches[0].clientX : e.clientX, y = e.touches ? e.touches[0].clientY : e.clientY;
+      tip.style.left = Math.max(8, Math.min(x + 12, window.innerWidth - tip.offsetWidth - 8)) + 'px';
+      tip.style.top = (y + 12) + 'px';
+    };
+    c.addEventListener('mousemove', show);
+    c.addEventListener('touchstart', show, { passive: true });
+    c.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  });
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closePredExplain(); });
 
 function togglePredInfo() {
   const body = document.getElementById('predInfoBody');
