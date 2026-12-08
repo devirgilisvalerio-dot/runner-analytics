@@ -1450,7 +1450,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 16:41 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 16:51 CET</code></div>
   </div>
 </div>
 
@@ -2604,23 +2604,39 @@ function renderShoes(data) {
    (allBikes), NOT the filtered set — a year filter shouldn't shrink an odometer.
    Each component's `uplift` accounts for untracked km (e.g. rides without a
    recorded file); it is folded into the displayed total but NEVER shown. */
+// Which bike a ride was on. Rides before CANYON_FROM = Van Rysel; from CANYON_FROM on = Canyon,
+// unless the track name carries a [Van Rysel] tag (read via the same [..] tag as shoes → r.shoe).
+const BIKES = [
+  { key:'canyon',   name:'Canyon Ultimate CF 8 Di2' },
+  { key:'vanrysel', name:'Van Rysel RCR 920 CF' },
+];
+const CANYON_FROM = '2026-12-08';
+function rideBike(r){
+  if(/van\s*rysel/i.test(r.shoe || '')) return 'vanrysel';
+  return (r.date || '') < CANYON_FROM ? 'vanrysel' : 'canyon';
+}
 const BIKE_COMPONENTS = [
+  // ── Canyon Ultimate CF 8 Di2 — bought used: chain and tyres start from 500 km of wear (startKm).
+  { bike:'canyon', icon:'⛓️', name:'Chain',           limit:5000, uplift:0, startKm:500, from:CANYON_FROM },
+  { bike:'canyon', icon:'🔘', name:'Tires — Pirelli', limit:4000, uplift:0, startKm:500, from:CANYON_FROM },
+  // ── Van Rysel RCR 920 CF
   // Previous chain: pre-tracking, known total 4177.2 km + 10% (hidden). 2021-02-27 → 2025-05-01.
-  { icon:'⛓️', name:'Chain', limit:5000, uplift:0.10, fixedKm:4177.2, from:'2021-02-27', to:'2025-05-01', retired:true },
+  { bike:'vanrysel', icon:'⛓️', name:'Chain', limit:5000, uplift:0.10, fixedKm:4177.2, from:'2021-02-27', to:'2025-05-01', retired:true },
   // Current chain: rides on/after 2025-05-10, + 5% (hidden).
-  { icon:'⛓️', name:'Chain',  limit:5000, uplift:0.05, from:'2025-05-10' },
+  { bike:'vanrysel', icon:'⛓️', name:'Chain',  limit:5000, uplift:0.05, from:'2025-05-10' },
   // Previous tires (Michelin): 2021-07-25 → 2026-07-14, + 5% (hidden). Retired.
-  { icon:'🔘', name:'Tires — Michelin', limit:4000, uplift:0.05, from:'2021-07-25', to:'2026-07-14', retired:true },
+  { bike:'vanrysel', icon:'🔘', name:'Tires — Michelin', limit:4000, uplift:0.05, from:'2021-07-25', to:'2026-07-14', retired:true },
   // Current tires (Pirelli): rides on/after 2026-07-18, + 5% (hidden).
-  { icon:'🔘', name:'Tires — Pirelli',   limit:4000, uplift:0.05, from:'2026-07-18' },
+  { bike:'vanrysel', icon:'🔘', name:'Tires — Pirelli',   limit:4000, uplift:0.05, from:'2026-07-18' },
 ];
 
 function renderBikeComponents() {
   const container = document.getElementById('bikeComponentContainer');
   if(!container) return;
   const rides = allBikes || [];
-  let html = '';
+  const cardsByBike = {};
   for(const c of BIKE_COMPONENTS){
+    let html = '';
     let rideKm = 0, hrSum = 0, hrCount = 0, kmForSpeed = 0, secForSpeed = 0;
     // Always scan rides in the component's date window for HR/speed stats,
     // even when km is a fixed pre-tracking total — so avg BPM/speed fill in
@@ -2628,12 +2644,13 @@ function renderBikeComponents() {
     rides.forEach(r => {
       if(c.from && r.date < c.from) return;
       if(c.to   && r.date > c.to)   return;
+      if(c.bike && rideBike(r) !== c.bike) return;
       rideKm += r.distance;
       if(r.hr){ hrSum += r.hr; hrCount++; }
       if(r.durationSec > 0 && r.distance > 0){ kmForSpeed += r.distance; secForSpeed += r.durationSec; }
     });
     const baseKm = typeof c.fixedKm === 'number' ? c.fixedKm : rideKm;
-    const totalKm = baseKm * (1 + c.uplift); // uplift hidden — folded in silently
+    const totalKm = baseKm * (1 + c.uplift) + (c.startKm || 0); // uplift hidden — folded in silently; startKm = wear it came with
     const wearPct = (totalKm / c.limit) * 100;      // true wear (can exceed 100%)
     const barWidth = Math.min(100, wearPct);        // bar can't overflow visually
     const wearColor = wearPct < 40 ? 'var(--green)' : wearPct < 75 ? 'var(--orange)' : 'var(--red)';
@@ -2655,8 +2672,16 @@ function renderBikeComponents() {
       <div class="bar"><div class="fill" style="width:${barWidth}%;background:${wearColor}"></div></div>
       <div style="margin-top:5px;font-size:13px;color:var(--muted);font-family:var(--font-mono)">Wear ${wearPct.toFixed(0)}% of ${c.limit} km</div>
     </div>`;
+    cardsByBike[c.bike] = (cardsByBike[c.bike] || '') + html;
   }
-  container.innerHTML = html;
+  // One group per bike (name on top, its components below), in BIKES order.
+  container.innerHTML = BIKES.filter(b => cardsByBike[b.key]).map(b => `
+    <div style="flex:1 1 100%;">
+      <div style="display:flex;align-items:center;gap:8px;margin:${b === BIKES[0] ? 0 : 6}px 0 10px;font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:.5px;color:var(--text);">
+        <span style="color:#30d0e0">🚲</span>${b.name}
+      </div>
+      <div style="display:flex;flex-direction:row;gap:14px;flex-wrap:wrap;">${cardsByBike[b.key]}</div>
+    </div>`).join('');
 }
 
 /* TABLE */
