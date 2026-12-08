@@ -646,7 +646,7 @@ td b{ font-family:var(--font-mono); }
     <button class="nav-btn active" id="nav-home" onclick="showPage('home')"><span class="sport-icon"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span>Overview</button>
     <button class="nav-btn" id="nav-run" onclick="showPage('run')"><span class="sport-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="15.5" cy="4" r="2.2"/><path d="M12.8 7.2 c-.5.2-3.7 2-4.2 2.4-.5.4-.5 1.1-.1 1.5l2.3 2.2-1 4.9c-.1.7.3 1.3 1 1.4.7.1 1.3-.3 1.4-1l1-5c.1-.5-.1-1-.5-1.3l-1.3-1.2 2-1.2 1.3 1.9c.3.4.7.6 1.2.5l2.4-.5c.6-.1 1-.7.9-1.4-.1-.6-.7-1-1.4-.9l-1.6.3-1.7-2.4c-.4-.6-1.2-.8-1.8-.5z"/></svg></span>Running</button>
     <button class="nav-btn" id="nav-bike" onclick="showPage('bike')"><span class="sport-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="17" r="4"/><circle cx="18.5" cy="17" r="4"/><circle cx="5.5" cy="17" r="1.4" fill="var(--card)"/><circle cx="18.5" cy="17" r="1.4" fill="var(--card)"/><path d="M10 7 L14.5 16.5 L9.8 9.2 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><rect x="12.5" y="4.5" width="4" height="2" rx="1"/></svg></span>Cycling</button>
-    <button class="nav-btn" id="nav-indoor" style="display:none;" onclick="showPage('indoor')"><span class="sport-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h4.5"/><path d="M14.5 21H19"/><path d="M7.5 21V8h3.2"/><path d="M16 21v-9h-3"/><path d="M7.5 11.5L16 12.5"/><circle cx="7.5" cy="15.6" r="2.9" fill="currentColor" stroke="none"/></svg></span>Indoor</button>
+    <button class="nav-btn" id="nav-indoor" onclick="showPage('indoor')"><span class="sport-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h4.5"/><path d="M14.5 21H19"/><path d="M7.5 21V8h3.2"/><path d="M16 21v-9h-3"/><path d="M7.5 11.5L16 12.5"/><circle cx="7.5" cy="15.6" r="2.9" fill="currentColor" stroke="none"/></svg></span>Indoor</button>
   </div>
 
   <!-- ═══ PAGE: HOME ═══ -->
@@ -717,15 +717,15 @@ td b{ font-family:var(--font-mono); }
         <div class="card-title"><span>Trend Performance</span> <span id="homeTrendBikeTitle" style="font-size:12px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">— Cycling</span></div>
         <div class="chart-box-lg"><canvas id="homeTrendBike"></canvas></div>
         <div id="homeBikePredStrip" style="display:none;margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
-          <div class="pred-card">
+          <div class="pred-card" onclick="openBikePredExplain('homeBikePred',0)" style="cursor:pointer" title="Show how this is calculated">
             <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 L4 13.5 h5.5 L8.5 22 L20 9.5 h-5.5 z"/></svg>45 KM TOMORROW</div>
             <div class="pred-body"><div id="homeBikePred45" class="pred-val">—</div></div>
           </div>
-          <div class="pred-card">
+          <div class="pred-card" onclick="openBikePredExplain('homeBikePred',1)" style="cursor:pointer" title="Show how this is calculated">
             <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="17" r="4"/><circle cx="18.5" cy="17" r="4"/><circle cx="5.5" cy="17" r="1.4" fill="var(--card2)"/><circle cx="18.5" cy="17" r="1.4" fill="var(--card2)"/><path d="M10 7 L14.5 16.5 L9.8 9.2 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><rect x="12.5" y="4.5" width="4" height="2" rx="1"/></svg>90 KM TOMORROW</div>
             <div class="pred-body"><div id="homeBikePred90" class="pred-val">—</div></div>
           </div>
-          <div class="pred-card">
+          <div class="pred-card" onclick="openBikePredExplain('homeBikePred',2)" style="cursor:pointer" title="Show how this is calculated">
             <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2 L11 9 H8.5 L6 3.5 Z M16 2 L18 3.5 L15.5 9 H13 Z"/><circle cx="12" cy="15.5" r="6"/><circle cx="12" cy="15.5" r="2.6" fill="var(--card2)"/></svg>140 KM TOMORROW</div>
             <div class="pred-body"><div id="homeBikePred140" class="pred-val">—</div></div>
           </div>
@@ -1127,15 +1127,15 @@ td b{ font-family:var(--font-mono); }
       <div class="mini-filter" id="trendControlsBike"></div>
       <div class="chart-box-lg"><canvas id="bikeTrendChart"></canvas></div>
       <div id="bikePredictionStrip" style="display:none;margin-top:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
-        <div class="pred-card">
+        <div class="pred-card" onclick="openBikePredExplain('bikePred',0)" style="cursor:pointer" title="Show how this is calculated">
           <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 L4 13.5 h5.5 L8.5 22 L20 9.5 h-5.5 z"/></svg>45 KM TOMORROW</div>
           <div class="pred-body"><div id="bikePred45" class="pred-val">—</div></div>
         </div>
-        <div class="pred-card">
+        <div class="pred-card" onclick="openBikePredExplain('bikePred',1)" style="cursor:pointer" title="Show how this is calculated">
           <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="17" r="4"/><circle cx="18.5" cy="17" r="4"/><circle cx="5.5" cy="17" r="1.4" fill="var(--card2)"/><circle cx="18.5" cy="17" r="1.4" fill="var(--card2)"/><path d="M10 7 L14.5 16.5 L9.8 9.2 Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><rect x="12.5" y="4.5" width="4" height="2" rx="1"/></svg>90 KM TOMORROW</div>
           <div class="pred-body"><div id="bikePred90" class="pred-val">—</div></div>
         </div>
-        <div class="pred-card">
+        <div class="pred-card" onclick="openBikePredExplain('bikePred',2)" style="cursor:pointer" title="Show how this is calculated">
           <div class="pred-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2 L11 9 H8.5 L6 3.5 Z M16 2 L18 3.5 L15.5 9 H13 Z"/><circle cx="12" cy="15.5" r="6"/><circle cx="12" cy="15.5" r="2.6" fill="var(--card2)"/></svg>140 KM TOMORROW</div>
           <div class="pred-body"><div id="bikePred140" class="pred-val">—</div></div>
         </div>
@@ -1451,7 +1451,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 17:41 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 17:52 CET</code></div>
   </div>
 </div>
 
@@ -1814,8 +1814,7 @@ function applyActivities(list){
     const fp = document.getElementById('filterPanel'); if(fp) fp.style.display = 'block';
     applyFilters();
   }
-  const navIndoor = document.getElementById('nav-indoor');
-  if(navIndoor) navIndoor.style.display = allIndoor.length ? '' : 'none';
+  // Indoor tab is always visible (empty until Sync, like Running/Cycling).
   if(allIndoor.length) renderIndoorTab();
 }
 
@@ -3254,63 +3253,54 @@ function renderPredictions(data) {
   });
 }
 
-// ── PREDICTION CLICK-THROUGH (option A): trend chart for one race ──────────
-let PRED_LAST = null;
+// ── PREDICTION CLICK-THROUGH: chart behind a prediction box ─────────────────
+// One generic modal (predChartModal) + two adapters: running (trend model) and
+// cycling (weighted recent-rides model). No explanatory text under the chart (user
+// request) — the per-dot and tomorrow-point details live in hover tooltips only.
+let PRED_LAST = null;                 // last running model run (set by renderPredictions)
+const BIKE_PRED_LAST = {};            // last cycling model run, per strip prefix (set by bikePredict)
 const PRED_LABELS = ['10K tomorrow', 'Half marathon tomorrow', 'Marathon tomorrow'];
 function closePredExplain(){ const o = document.getElementById('predExplain'); if(o) o.remove(); }
-function openPredExplain(i){
-  if(!PRED_LAST || !PRED_LAST.paces) return;
+
+// spec: { title, bigMain, bigSub, legend:[[color,text]], yFmt, higherIsBetter,
+//         pts:[{tm, v, used, w, tip}], line:{t0,v0,t1,v1,label}, tomorrow:{tm, vLine, v, label, tip} }
+function predChartModal(spec){
   closePredExplain();
-  const { pool, races, nowMs, paces, rustMult, shoeSel } = PRED_LAST;
-  const D = races[i], det = paces.detail, trend = det.trends[i];
-  const finalPace = paces[i] * rustMult;
-  const qSet = new Set(det.quality);
-  const yearAgo = nowMs - 365 * PRED_DAY_MS;
-  const pts = pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
-    const tm = new Date(r.date).getTime(), q = qSet.has(r);
-    const w = q ? Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, D) : 0;
-    return { r, tm, n: predNormPace(r, D), q, w };
-  });
-  const tomorrow = nowMs + PRED_DAY_MS;
-  const tFrom = pts.length ? Math.min(...pts.map(p => p.tm)) : yearAgo, tTo = nowMs + 6 * PRED_DAY_MS;
-  const qN = pts.filter(p => p.q).map(p => p.n);
-  const yLo = Math.min(...pts.map(p => p.n), finalPace, trend.at(tomorrow)) - 8;
-  const yHi = Math.min(Math.max(...pts.map(p => p.n), finalPace, trend.at(tFrom)) + 8, (qN.length ? Math.max(...qN) : finalPace) + 150);
-  const W = 720, H = 270, L = 44, R = 78, T = 14, B = 22;
+  const { pts, line, tomorrow } = spec;
+  const W = 720, H = 270, L = 48, R = 84, T = 14, B = 22;
+  const tFrom = Math.min(line.t0, ...pts.map(p => p.tm)), tTo = tomorrow.tm + 5 * PRED_DAY_MS;
+  const usedV = pts.filter(p => p.used).map(p => p.v);
+  const all = pts.map(p => p.v).concat([line.v0, line.v1, tomorrow.v, tomorrow.vLine]);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  // optional cut-off so far-off sessions don't squash the chart (running: slowest used + 150 s/km)
+  if(spec.clip && usedV.length){
+    if(spec.clip.below != null) lo = Math.max(lo, Math.min(...usedV, tomorrow.v) - spec.clip.below);
+    if(spec.clip.above != null) hi = Math.min(hi, Math.max(...usedV, tomorrow.v) + spec.clip.above);
+  }
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
   const X = t => L + (t - tFrom) / (tTo - tFrom) * (W - L - R);
-  const Y = v => T + (Math.min(yHi, Math.max(yLo, v)) - yLo) / (yHi - yLo) * (H - T - B);   // faster = higher
+  const Y = v => { const c = Math.min(hi, Math.max(lo, v)), f = (c - lo) / (hi - lo);
+                   return spec.higherIsBetter ? T + (1 - f) * (H - T - B) : T + f * (H - T - B); };
   let g = '';
-  const step = (yHi - yLo) > 120 ? 30 : 15;
-  for(let v = Math.ceil(yLo / step) * step; v <= yHi; v += step)
-    g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${paceStr(v)}</text>`;
+  const raw = (hi - lo) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+  for(let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+    g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L-6}" y="${Y(v)+3}" text-anchor="end">${spec.yFmt(v)}</text>`;
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const first = new Date(tFrom);
   for(let d = new Date(first.getFullYear(), first.getMonth() + 1, 1); d.getTime() <= tTo; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
     g += `<text x="${X(d.getTime())}" y="${H-6}" text-anchor="middle">${MON[d.getMonth()]}</text>`;
-  g += `<line x1="${X(tFrom)}" y1="${Y(trend.at(tFrom))}" x2="${X(tomorrow)}" y2="${Y(trend.at(tomorrow))}" stroke="#e8edf3" stroke-width="2" stroke-opacity=".75"/>`;
-  g += `<text x="${X(tFrom)+6}" y="${Math.max(T+8, Y(trend.at(tFrom))-8)}" style="fill:var(--muted2)">trend ${trend.slope.toFixed(1)} s/km per month</text>`;
+  g += `<line x1="${X(line.t0)}" y1="${Y(line.v0)}" x2="${X(line.t1)}" y2="${Y(line.v1)}" stroke="#e8edf3" stroke-width="2" stroke-opacity=".75"/>`;
+  if(line.label) g += `<text x="${X(line.t0)+6}" y="${Math.max(T+8, Y(line.v0)-8)}" style="fill:var(--muted2)">${line.label}</text>`;
   pts.forEach((p, k) => {
-    if(p.n > yHi) return;
-    const rad = p.q ? 4 + 9 * Math.sqrt(p.w) : 3.5;
-    g += `<circle class="pe-pt" data-k="${k}" cx="${X(p.tm)}" cy="${Y(p.n)}" r="${rad.toFixed(1)}" fill="${p.q ? '#ff6b4a' : '#5b6b7d'}" fill-opacity="${p.q ? .9 : .55}" stroke="var(--card2)" stroke-width="2"/>`;
+    if(p.v < lo || p.v > hi) return;
+    const rad = p.used ? 4 + 9 * Math.sqrt(Math.max(0, Math.min(1, p.w))) : 3.5;
+    g += `<circle class="pe-pt" data-k="${k}" cx="${X(p.tm)}" cy="${Y(p.v)}" r="${rad.toFixed(1)}" fill="${p.used ? '#ff6b4a' : '#5b6b7d'}" fill-opacity="${p.used ? .9 : .55}" stroke="var(--card2)" stroke-width="2"/>`;
   });
-  // tomorrow: from the end of the trend line to the final prediction (shoe / wall / rust shown as a dashed step)
-  const tx = X(tomorrow), tyT = Y(trend.at(tomorrow)), tyF = Y(finalPace);
-  if(Math.abs(finalPace - trend.at(tomorrow)) >= 1)
-    g += `<line x1="${tx}" x2="${tx}" y1="${tyT}" y2="${tyF}" stroke="#00e676" stroke-width="1.5" stroke-dasharray="3 3"/>`;
-  g += `<circle cx="${tx}" cy="${tyF}" r="7" fill="#00e676" stroke="var(--card2)" stroke-width="2"/>`;
-  g += `<text x="${tx+11}" y="${tyF+4}" style="fill:var(--text);font-weight:700">${paceStr(Math.round(finalPace))}</text><text x="${tx+11}" y="${tyF+16}">tomorrow</text>`;
-  // what moved tomorrow's point away from the trend line
-  const parts = [];
-  const dShoe = det.shoePaces[i] - det.trendPaces[i], dCons = det.consPaces[i] - det.shoePaces[i];
-  const dWall = paces[i] - det.consPaces[i], dRust = finalPace - paces[i];
-  const sgn = v => (v > 0 ? '+' : '−') + Math.abs(Math.round(v)) + ' s/km';
-  if(Math.abs(dShoe) >= 0.5) parts.push(`shoe ${dShoe > 0 ? "+" : "−"}${Math.max(1, Math.abs(Math.round(dShoe)))} s/km`);
-  if(Math.abs(dCons) >= 1) parts.push(`matched to your other distances ${sgn(dCons)}`);
-  if(Math.abs(dWall) >= 1) parts.push(`longer than your longest run (${det.longest.toFixed(1)} km) ${sgn(dWall)}`);
-  if(Math.abs(dRust) >= 1) parts.push(`rust ${sgn(dRust)}`);
-  const used = pts.filter(p => p.q).length;
-  const distTxt = D === 10 ? '10 km' : D < 30 ? 'the half-marathon distance' : 'the marathon distance';
+  const tx = X(tomorrow.tm), tyL = Y(tomorrow.vLine), tyF = Y(tomorrow.v);
+  if(Math.abs(tyF - tyL) >= 1.5) g += `<line x1="${tx}" x2="${tx}" y1="${tyL}" y2="${tyF}" stroke="#00e676" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  g += `<circle class="pe-pt" data-k="tomorrow" cx="${tx}" cy="${tyF}" r="7" fill="#00e676" stroke="var(--card2)" stroke-width="2"/>`;
+  g += `<text x="${tx+11}" y="${tyF+4}" style="fill:var(--text);font-weight:700">${tomorrow.label}</text><text x="${tx+11}" y="${tyF+16}">tomorrow</text>`;
   const dot = c => `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:5px;vertical-align:-1px"></i>`;
   const ov = document.createElement('div');
   ov.id = 'predExplain';
@@ -3318,31 +3308,24 @@ function openPredExplain(i){
   ov.innerHTML = `
     <div style="background:var(--card2);border:1px solid rgba(255,107,74,.35);border-radius:12px;padding:14px 16px;width:min(780px,100%);max-height:92vh;overflow:auto;">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
-        <span style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase;">${PRED_LABELS[i]}</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase;">${spec.title}</span>
         <span onclick="closePredExplain()" style="cursor:pointer;color:var(--muted);font-size:18px;padding:0 4px;">✕</span>
       </div>
-      <div style="font-family:var(--font-display);font-size:30px;font-weight:800;">${secondsToTime(Math.round(finalPace * D))}<span style="font-size:14px;color:var(--muted2);font-weight:500;margin-left:10px;font-family:var(--font-mono)">${paceStr(Math.round(finalPace))} /km</span></div>
+      <div style="font-family:var(--font-display);font-size:30px;font-weight:800;">${spec.bigMain}<span style="font-size:14px;color:var(--muted2);font-weight:500;margin-left:10px;font-family:var(--font-mono)">${spec.bigSub}</span></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;font-family:var(--font-mono);font-size:11.5px;color:var(--muted2);margin:6px 0 2px;">
-        <span>${dot('#ff6b4a')}quality run (used)</span>
-        <span>${dot('#5b6b7d')}not used (&gt;8% slower than the best nearby)</span>
-        <span>${dot('#00e676')}tomorrow</span>
+        ${spec.legend.map(([c, t]) => `<span>${dot(c)}${t}</span>`).join('')}
       </div>
       <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--font-mono);font-size:10px;fill:var(--muted)">${g}</svg>
-      <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5;">
-        Every run of the last 12 months, its pace converted to ${distTxt}. Bigger dot = more weight (recent and close to the race distance). ${used} of ${pts.length} runs used.
-        ${parts.length ? '<br>Tomorrow vs the trend line: ' + parts.join(' · ') + '.' : ''}
-        ${shoeSel ? '<br>Shoe filter: ' + [...shoeSel].join(', ') + '.' : ''}
-      </div>
     </div>
     <div id="peTip" style="position:fixed;pointer-events:none;background:#0d131b;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font:11.5px var(--font-mono);color:var(--text);display:none;z-index:1001;white-space:nowrap;"></div>`;
   ov.addEventListener('click', e => { if(e.target === ov) closePredExplain(); });
   document.body.appendChild(ov);
   const tip = ov.querySelector('#peTip');
   ov.querySelectorAll('.pe-pt').forEach(c => {
-    const p = pts[+c.dataset.k];
+    const html = c.dataset.k === 'tomorrow' ? tomorrow.tip : pts[+c.dataset.k].tip;
+    if(!html) return;
     const show = e => {
-      tip.innerHTML = `${p.r.date} · ${p.r.distance} km${p.r.shoe && p.r.shoe !== 'N/A' ? ' · ' + p.r.shoe : ''}<br>real pace <b>${paceStr(Math.round(p.r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(p.n))}</b><br>${p.q ? 'quality run, weight ' + Math.round(p.w * 100) + '%' : 'not used: &gt;8% slower than the best nearby'}`;
-      tip.style.display = 'block';
+      tip.innerHTML = html; tip.style.display = 'block';
       const x = e.touches ? e.touches[0].clientX : e.clientX, y = e.touches ? e.touches[0].clientY : e.clientY;
       tip.style.left = Math.max(8, Math.min(x + 12, window.innerWidth - tip.offsetWidth - 8)) + 'px';
       tip.style.top = (y + 12) + 'px';
@@ -3353,6 +3336,69 @@ function openPredExplain(i){
   });
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closePredExplain(); });
+
+// Running: quality runs + weighted trend (see predictRacePaces).
+function openPredExplain(i){
+  if(!PRED_LAST || !PRED_LAST.paces) return;
+  const { pool, races, nowMs, paces, rustMult } = PRED_LAST;
+  const D = races[i], det = paces.detail, trend = det.trends[i];
+  const finalPace = paces[i] * rustMult, tomorrowMs = nowMs + PRED_DAY_MS;
+  const qSet = new Set(det.quality), yearAgo = nowMs - 365 * PRED_DAY_MS;
+  const pts = pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
+    const tm = new Date(r.date).getTime(), used = qSet.has(r);
+    const w = used ? Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, D) : 0;
+    const v = predNormPace(r, D);
+    return { tm, v, used, w, tip: `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight ' + Math.round(w * 100) + '%' : 'not used: &gt;8% slower than the best nearby'}` };
+  });
+  const t0 = pts.length ? Math.min(...pts.map(p => p.tm)) : yearAgo;
+  const sgn = v => (v > 0 ? '+' : '−') + Math.max(1, Math.abs(Math.round(v))) + ' s/km';
+  const adj = [];
+  const dShoe = det.shoePaces[i] - det.trendPaces[i], dCons = det.consPaces[i] - det.shoePaces[i];
+  const dWall = paces[i] - det.consPaces[i], dRust = finalPace - paces[i];
+  if(Math.abs(dShoe) >= 0.5) adj.push(`shoe ${sgn(dShoe)}`);
+  if(Math.abs(dCons) >= 0.5) adj.push(`other distances ${sgn(dCons)}`);
+  if(Math.abs(dWall) >= 0.5) adj.push(`beyond longest run (${det.longest.toFixed(1)} km) ${sgn(dWall)}`);
+  if(Math.abs(dRust) >= 0.5) adj.push(`rust ${sgn(dRust)}`);
+  predChartModal({
+    title: PRED_LABELS[i],
+    bigMain: secondsToTime(Math.round(finalPace * D)), bigSub: paceStr(Math.round(finalPace)) + ' /km',
+    legend: [['#ff6b4a', 'quality run (used)'], ['#5b6b7d', 'not used (&gt;8% slower than the best nearby)'], ['#00e676', 'tomorrow']],
+    yFmt: v => paceStr(Math.round(v)), higherIsBetter: false, pts, clip: { above: 150 },
+    line: { t0, v0: trend.at(t0), t1: tomorrowMs, v1: trend.at(tomorrowMs), label: `trend ${trend.slope.toFixed(1)} s/km per month` },
+    tomorrow: { tm: tomorrowMs, vLine: trend.at(tomorrowMs), v: finalPace, label: paceStr(Math.round(finalPace)),
+                tip: `trend <b>${paceStr(Math.round(trend.at(tomorrowMs)))}</b>${adj.length ? '<br>' + adj.join('<br>') : ''}<br>prediction <b>${paceStr(Math.round(finalPace))}</b> /km` }
+  });
+}
+
+// Cycling: last 15 rides, √-weighted average speed, Riegel to the target, rust, wall (see bikePredict).
+function openBikePredExplain(prefix, i){
+  const m = BIKE_PRED_LAST[prefix];
+  if(!m) return;
+  const t = m.targets[i], nowMs = m.nowMs, tomorrowMs = nowMs + PRED_DAY_MS, yearAgo = nowMs - 365 * PRED_DAY_MS;
+  const wMax = Math.max(...m.weights);
+  const usedIdx = new Map(m.recent.map((r, k) => [r, k]));
+  const pts = m.sorted.filter(r => new Date(r.date).getTime() >= yearAgo || usedIdx.has(r)).map(r => {
+    const tm = new Date(r.date).getTime(), k = usedIdx.get(r), used = k !== undefined;
+    const v = r.distance / (r.durationSec / 3600), w = used ? m.weights[k] / wMax : 0;
+    return { tm, v, used, w, tip: `${r.date} · ${r.distance} km<br>avg speed <b>${v.toFixed(1)} km/h</b><br>${used ? 'used, weight ' + Math.round(m.weights[k] / m.totalW * 100) + '%' : 'not used: older than the last 15 rides'}` };
+  });
+  const usedPts = pts.filter(p => p.used);
+  const t0 = usedPts.length ? Math.min(...usedPts.map(p => p.tm)) : nowMs - 90 * PRED_DAY_MS;
+  const sgn = v => (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' km/h';
+  const adj = [];
+  if(Math.abs(t.base - m.baseSpeed) >= 0.05) adj.push(`${t.dist} km vs your avg ride (${m.refDist.toFixed(0)} km) ${sgn(t.base - m.baseSpeed)}`);
+  if(Math.abs(t.afterRust - t.base) >= 0.05) adj.push(`rust ${sgn(t.afterRust - t.base)}`);
+  if(Math.abs(t.speed - t.afterRust) >= 0.05) adj.push(`beyond longest ride (${m.longestRide.toFixed(0)} km) ${sgn(t.speed - t.afterRust)}`);
+  predChartModal({
+    title: `${t.dist} km tomorrow`,
+    bigMain: secondsToTime(Math.round(t.dist / t.speed * 3600)), bigSub: t.speed.toFixed(1) + ' km/h',
+    legend: [['#ff6b4a', 'ride used (last 15)'], ['#5b6b7d', 'not used (older)'], ['#00e676', 'tomorrow']],
+    yFmt: v => v.toFixed(v % 1 ? 1 : 0) + ' km/h', higherIsBetter: true, pts,
+    line: { t0, v0: m.baseSpeed, t1: tomorrowMs, v1: m.baseSpeed, label: `weighted average ${m.baseSpeed.toFixed(1)} km/h` },
+    tomorrow: { tm: tomorrowMs, vLine: m.baseSpeed, v: t.speed, label: t.speed.toFixed(1),
+                tip: `average <b>${m.baseSpeed.toFixed(1)} km/h</b>${adj.length ? '<br>' + adj.join('<br>') : ''}<br>prediction <b>${t.speed.toFixed(1)} km/h</b>` }
+  });
+}
 
 function togglePredInfo() {
   const body = document.getElementById('predInfoBody');
@@ -3838,6 +3884,9 @@ function bikePredict(sorted, elFor, prefix) {
     const wallMult  = 1 - WALL_K * overshoot;
     return base * rustMult * wallMult;
   }
+  // pieces kept for the click-through chart (openBikePredExplain)
+  const last = { sorted, recent, weights, totalW, baseSpeed, refDist, rustMult, longestRide, nowMs: now.getTime(), targets: [] };
+  BIKE_PRED_LAST[prefix] = last;
 
   const targets = [
     { dist: 45,  id: prefix + '45'  },
@@ -3846,6 +3895,8 @@ function bikePredict(sorted, elFor, prefix) {
   ];
   targets.forEach(({ dist, id }) => {
     const speed   = raceSpeed(dist);
+    const base    = baseSpeed * Math.pow(refDist / dist, RIEGEL_EXP);
+    last.targets.push({ dist, base, afterRust: base * rustMult, speed });
     const timeSec = (dist / speed) * 3600;
     const el      = elFor(id);
     if(!el) return;
