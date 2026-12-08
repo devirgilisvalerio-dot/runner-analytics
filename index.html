@@ -862,10 +862,12 @@ td b{ font-family:var(--font-mono); }
         <span id="predInfoChev" style="margin-left:auto;transition:transform .2s;">▸</span>
       </div>
       <div id="predInfoBody" style="display:none;padding:14px 18px 16px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:13.5px;line-height:1.6;color:var(--muted2);">
-        <p style="margin:0 0 10px;">The estimate always uses <b style="color:var(--text)">all your runs over 4 km</b>: the distance and date filters don't change it. Only <b style="color:var(--text)">quality runs</b> count, meaning runs whose pace is within <b style="color:var(--text)">8%</b> of your best in the surrounding <b style="color:var(--text)">270 days</b>, so easy jogs don't drag it down.</p>
-        <p style="margin:0 0 10px;">Each run is adjusted to the race distance (about <b style="color:var(--text)">3.5% per doubling of distance</b>). The model then draws your <b style="color:var(--text)">improvement trend</b> and reads it at <b style="color:var(--text)">tomorrow</b>, never further ahead. Recent runs weigh more (the weight halves every <b style="color:var(--text)">90 days</b>), and so do runs close to the race distance. The trend is capped at <b style="color:var(--text)">5 s/km of improvement per month</b>. A 10K is never predicted slower than your half-marathon form implies.</p>
+        <p style="margin:0 0 10px;">The estimate always uses <b style="color:var(--text)">all your runs over 4 km</b>: the distance and date filters don't change it. Only <b style="color:var(--text)">quality runs</b> count, meaning runs whose pace is within <b style="color:var(--text)">9%</b> of your best in the surrounding <b style="color:var(--text)">270 days</b>, so easy jogs don't drag it down.</p>
+        <p style="margin:0 0 10px;">Each run is adjusted to the race distance (a 10K at 5:00/km counts as a half at <b style="color:var(--text)">5:08/km</b>). The model then draws your <b style="color:var(--text)">improvement trend</b> and reads it at your <b style="color:var(--text)">last quality run</b>, so it never improves without new evidence. Recent runs weigh more (the weight halves every <b style="color:var(--text)">90 days</b>). Runs close to the race distance (±20%) always carry <b style="color:var(--text)">65%</b> of the weight, all others 35%. The trend is capped at <b style="color:var(--text)">5 s/km of improvement per month</b>. A 10K is never predicted slower than your half-marathon form implies.</p>
         <p style="margin:0 0 10px;"><b style="color:var(--text)">Shoe filter:</b> the trend stays the same. The prediction shifts by how much faster or slower your quality runs in that shoe were, with less weight when there are few of them and no shift with fewer than 3. New pairs count as the same shoe (Kip_Carb2 = Kip_Carb).</p>
         <p style="margin:0 0 10px;">If you haven't run for more than <b style="color:var(--text)">7 days</b>, the estimate slows by <b style="color:var(--text)">0.5% for each additional day off</b>, up to <b style="color:var(--text)">+20%</b> ("rust", counted across all runs).</p>
+        <p style="margin:0 0 10px;"><b style="color:var(--text)">Endurance:</b> for the half and the marathon you need a <b style="color:var(--text)">20+ km run at least every 45 days</b>. After that, the estimate slows by <b style="color:var(--text)">1% per week</b>, up to <b style="color:var(--text)">+8%</b>.</p>
+        <p style="margin:0 0 10px;">The <b style="color:var(--green)">green pace</b> is the <b style="color:var(--text)">optimal</b> one: the standard prediction minus 2%, i.e. a very good day.</p>
         <p style="margin:0;">If the race is longer than your <b style="color:var(--text)">longest run in the last 365 days</b> (all runs), it's penalized by about <b style="color:var(--text)">+7.5% for every time the race exceeds that run</b>. For example, a marathon after a 21 km longest run is ~7.5% slower.</p>
       </div>
     </div>
@@ -1426,7 +1428,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 18:37 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 19:30 CET</code></div>
   </div>
 </div>
 
@@ -3081,15 +3083,20 @@ function renderZoneLoadChart(canvasId, chartKey, data, sport, n, noteId){
 //  4. Shoe filter: mean residual of that shoe model's quality runs vs the trend,
 //     shrunk n/(n+3) and zero below 3 runs. Kip_Carb2 = Kip_Carb (trailing digits = new pair).
 //  5. Rust (days off) and the wall (race longer than longest run in 365 d): from ALL runs.
-const PRED_RIEGEL_EXP   = 0.05;   // pace shifts ~3.5% per doubling/halving of distance
-const PRED_QUALITY      = 0.08;   // quality run = within 8% of the best normalised pace nearby
+const PRED_RIEGEL_EXP   = 0.0353; // pace shifts ~2.5% per doubling of distance (10K 5:00 → half 5:08, user-set)
+const PRED_QUALITY      = 0.09;   // quality run = within 9% of the best normalised pace nearby
 const PRED_QWIN_DAYS    = 270;    // ...nearby = 270-day window centred on the run (±135 d)
 const PRED_HALFLIFE     = 90;     // recency weight halves every 90 days
-const PRED_DIST_SIGMA   = 0.2;    // distance-similarity decay (log-distance units) beyond ±20%
+const PRED_DIST_SIGMA   = 0.375;  // distance-similarity decay (log-distance units) beyond ±20%
 const PRED_SLOPE_MIN    = -5;     // max improvement: 5 s/km per month
 const PRED_SLOPE_MAX    = 3;      // max decline: 3 s/km per month
 const PRED_WALL_K       = 0.075;  // +7.5% per +100% beyond longest run
 const PRED_SHOE_MIN_N   = 3;
+const PRED_NEAR_SHARE   = 0.65;   // runs within ±20% of the race distance always carry 65% of the weight, all others 35%
+const PRED_ENDUR_DAYS   = 45;     // half/marathon: a 20+ km run is expected at least every 45 days...
+const PRED_ENDUR_WEEK   = 0.01;   // ...otherwise +1% pace per week beyond that,
+const PRED_ENDUR_CAP    = 0.08;   // ...capped at +8%
+const PRED_OPTIMAL      = 0.02;   // 'optimal' pace shown in green = standard prediction −2%
 const PRED_SHOE_WIN_DAYS = 60;   // shoe correction compares with other shoes' runs within ±60 days
 const PRED_DAY_MS       = 86400000;
 
@@ -3098,6 +3105,14 @@ function predNormPace(r, dist){ return r.paceSecPerKm * Math.pow(dist / r.distan
 function predDistWeight(d, target){
   const x = Math.abs(Math.log(d / target)), band = Math.log(1.2);
   return x <= band ? 1 : Math.exp(-((x - band) ** 2) / (2 * PRED_DIST_SIGMA * PRED_DIST_SIGMA));
+}
+// Rescale weights so runs within ±20% of wDist sum to PRED_NEAR_SHARE and the rest to 1 − that
+// (no matter how many of each there are). Untouched if one group is empty.
+function predShareSplit(ws, ds, wDist){
+  const near = ds.map(d => Math.abs(Math.log(d / wDist)) <= Math.log(1.2));
+  const sN = ws.reduce((s, w, i) => s + (near[i] ? w : 0), 0), sO = ws.reduce((s, w, i) => s + (near[i] ? 0 : w), 0);
+  if(sN > 0 && sO > 0) for(let i = 0; i < ws.length; i++) ws[i] *= near[i] ? PRED_NEAR_SHARE / sN : (1 - PRED_NEAR_SHARE) / sO;
+  return ws;
 }
 function predQualityRuns(pool){
   const half = PRED_QWIN_DAYS / 2 * PRED_DAY_MS;
@@ -3114,14 +3129,15 @@ function predQualityRuns(pool){
 // your longest run of the last 365 days (nobody trains 42 km runs — the wall penalty covers that gap).
 function predTrend(quality, dist, nowMs, wDist){
   wDist = wDist || dist;
-  const xs = [], ys = [], ws = [];
+  const xs = [], ys = [], ws = [], ds = [];
   quality.forEach(r => {
     const tm = new Date(r.date).getTime();
     const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, wDist);
     if(!(w > 0)) return;
-    xs.push((tm - nowMs) / PRED_DAY_MS / 30); ys.push(predNormPace(r, dist)); ws.push(w);
+    xs.push((tm - nowMs) / PRED_DAY_MS / 30); ys.push(predNormPace(r, dist)); ws.push(w); ds.push(r.distance);
   });
   if(xs.length < 3) return null;
+  predShareSplit(ws, ds, wDist);
   const W  = ws.reduce((a, b) => a + b, 0);
   const mx = xs.reduce((s, x, i) => s + x * ws[i], 0) / W;
   const my = ys.reduce((s, y, i) => s + y * ws[i], 0) / W;
@@ -3146,7 +3162,9 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
   const wDist = races.map(d => longest > 0 ? Math.min(d, longest) : d);
   const trends = races.map((d, i) => predTrend(quality, d, nowMs, wDist[i]));
   if(trends.some(t => !t)) return null;
-  const tomorrow = nowMs + PRED_DAY_MS;
+  // read the trend at the LAST QUALITY RUN (+1 day), never later: no improvement without new evidence
+  const lastQ = Math.max(...quality.map(r => new Date(r.date).getTime()));
+  const tomorrow = Math.min(nowMs, lastQ) + PRED_DAY_MS;
   let paces = trends.map(t => t.at(tomorrow));
   const trendPaces = paces.slice();
   if(shoeModels){
@@ -3178,9 +3196,14 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
   paces = races.map((d, i) => Math.min(...races.map((d2, j) => paces[j] * Math.pow(d / d2, PRED_RIEGEL_EXP))));
   const consPaces = paces.slice();
   // wall: race longer than the longest run of the last 365 days (all runs)
-  const out = paces.map((pc, i) => pc * (1 + PRED_WALL_K * (longest > 0 ? Math.max(0, (races[i] - longest) / longest) : 0)));
+  const wallPaces = paces.map((pc, i) => pc * (1 + PRED_WALL_K * (longest > 0 ? Math.max(0, (races[i] - longest) / longest) : 0)));
+  // endurance: races of 20+ km need a 20+ km run in the last PRED_ENDUR_DAYS days
+  const long20 = pool.filter(r => r.distance >= 20).map(r => new Date(r.date).getTime());
+  const daysNo20 = long20.length ? Math.floor((nowMs - Math.max(...long20)) / PRED_DAY_MS) : Infinity;
+  const endurMult = daysNo20 > PRED_ENDUR_DAYS ? 1 + Math.min(PRED_ENDUR_CAP, (daysNo20 - PRED_ENDUR_DAYS) / 7 * PRED_ENDUR_WEEK) : 1;
+  const out = wallPaces.map((pc, i) => races[i] >= 20 ? pc * endurMult : pc);
   // breakdown for the click-through chart (openPredExplain)
-  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, longest, wDist };
+  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, wallPaces, longest, wDist, daysNo20, trendAt: tomorrow };
   return out;
 }
 
@@ -3221,7 +3244,8 @@ function renderPredictions(data) {
 
   const predHTML = (finSec, paceSec) =>
     '<span style="color:var(--text)">' + secondsToTime(Math.round(finSec)) + '</span>' +
-    '<span style="font-size:14px;color:var(--muted2);margin-left:12px;font-family:var(--font-mono)">' + paceStr(Math.round(paceSec)) + ' /km</span>' + rustTag;
+    ' <span style="font-size:14px;color:var(--muted2);margin-left:8px;font-family:var(--font-mono);white-space:nowrap">' + paceStr(Math.round(paceSec)) + ' /km</span>' +
+    ' <span title="Optimal: standard prediction −2%" style="font-size:14px;color:var(--green);margin-left:6px;font-family:var(--font-mono);white-space:nowrap">' + paceStr(Math.round(paceSec * (1 - PRED_OPTIMAL))) + ' /km</span>' + rustTag;
 
   PRED_LAST = { pool, races: races.map(r => r.dist), nowMs: now.getTime(), paces, rustMult, shoeSel };
   races.forEach((rc, i) => {
@@ -3341,24 +3365,26 @@ function openPredExplain(i){
   const maxShare = Math.max(...pts0.map(p => p.share), 1e-9);
   const pctTxt = x => { const v = x * 100; return v >= 10 ? v.toFixed(0) : v >= 0.95 ? v.toFixed(1) : v >= 0.05 ? v.toFixed(1) : '&lt;0.1'; };
   const pts = pts0.map(({ r, tm, used, share, v }) => ({ tm, v, used, w: share / maxShare,
-    tip: `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight <b>' + pctTxt(share) + '%</b>' : 'not used: &gt;8% slower than the best nearby'}` }));
+    tip: `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight <b>' + pctTxt(share) + '%</b>' : 'not used: &gt;9% slower than the best nearby'}` }));
   const t0 = pts.length ? Math.min(...pts.map(p => p.tm)) : yearAgo;
   const sgn = v => (v > 0 ? '+' : '−') + Math.max(1, Math.abs(Math.round(v))) + ' s/km';
   const adj = [];
   const dShoe = det.shoePaces[i] - det.trendPaces[i], dCons = det.consPaces[i] - det.shoePaces[i];
-  const dWall = paces[i] - det.consPaces[i], dRust = finalPace - paces[i];
+  const dWall = det.wallPaces[i] - det.consPaces[i], dEndur = paces[i] - det.wallPaces[i], dRust = finalPace - paces[i];
   if(Math.abs(dShoe) >= 0.5) adj.push(`shoe ${sgn(dShoe)}`);
   if(Math.abs(dCons) >= 0.5) adj.push(`other distances ${sgn(dCons)}`);
   if(Math.abs(dWall) >= 0.5) adj.push(`beyond longest run (${det.longest.toFixed(1)} km) ${sgn(dWall)}`);
+  if(Math.abs(dEndur) >= 0.5) adj.push(`no 20+ km run for ${det.daysNo20} days ${sgn(dEndur)}`);
   if(Math.abs(dRust) >= 0.5) adj.push(`rust ${sgn(dRust)}`);
   predChartModal({
     title: PRED_LABELS[i],
     bigMain: secondsToTime(Math.round(finalPace * D)), bigSub: paceStr(Math.round(finalPace)) + ' /km',
-    legend: [['#ff6b4a', 'quality run (used)'], ['#5b6b7d', 'not used (&gt;8% slower than the best nearby)'], ['#00e676', 'tomorrow']],
+    legend: [['#ff6b4a', 'quality run (used)'], ['#5b6b7d', 'not used (&gt;9% slower than the best nearby)'], ['#00e676', 'tomorrow']],
     yFmt: v => paceStr(Math.round(v)), ySteps: [10, 15, 20, 30, 60, 120], higherIsBetter: false, pts, clip: { above: 150 },
-    line: { t0, v0: trend.at(t0), t1: tomorrowMs, v1: trend.at(tomorrowMs), label: `trend ${trend.slope > 0 ? '+' : ''}${trend.slope.toFixed(1)} s/km per month` },
-    tomorrow: { tm: tomorrowMs, vLine: trend.at(tomorrowMs), v: finalPace, label: paceStr(Math.round(finalPace)),
-                tip: `trend <b>${paceStr(Math.round(trend.at(tomorrowMs)))}</b>${adj.length ? '<br>' + adj.join('<br>') : ''}<br>prediction <b>${paceStr(Math.round(finalPace))}</b> /km` }
+    // the trend is read at the last quality run (det.trendAt), not at tomorrow
+    line: { t0, v0: trend.at(t0), t1: det.trendAt, v1: trend.at(det.trendAt), label: `trend ${trend.slope > 0 ? '+' : ''}${trend.slope.toFixed(1)} s/km per month` },
+    tomorrow: { tm: tomorrowMs, vLine: trend.at(det.trendAt), v: finalPace, label: paceStr(Math.round(finalPace)),
+                tip: `trend <b>${paceStr(Math.round(trend.at(det.trendAt)))}</b>${adj.length ? '<br>' + adj.join('<br>') : ''}<br>prediction <b>${paceStr(Math.round(finalPace))}</b> /km` }
   });
 }
 
