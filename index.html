@@ -1426,7 +1426,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 18:25 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 18:37 CET</code></div>
   </div>
 </div>
 
@@ -3110,11 +3110,14 @@ function predQualityRuns(pool){
   });
 }
 // Weighted trend for one race distance; returns { at(dateMs) → pace, slope } or null.
-function predTrend(quality, dist, nowMs){
+// wDist = distance the similarity weight is measured against: the race distance, capped at
+// your longest run of the last 365 days (nobody trains 42 km runs — the wall penalty covers that gap).
+function predTrend(quality, dist, nowMs, wDist){
+  wDist = wDist || dist;
   const xs = [], ys = [], ws = [];
   quality.forEach(r => {
     const tm = new Date(r.date).getTime();
-    const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, dist);
+    const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, wDist);
     if(!(w > 0)) return;
     xs.push((tm - nowMs) / PRED_DAY_MS / 30); ys.push(predNormPace(r, dist)); ws.push(w);
   });
@@ -3138,7 +3141,10 @@ function predActiveShoeModels(){
 // Core model: predicted race paces (sec/km) before rust. Exposed for offline testing.
 function predictRacePaces(pool, races, nowMs, shoeModels){
   const quality = predQualityRuns(pool);
-  const trends = races.map(d => predTrend(quality, d, nowMs));
+  const yearAgo = nowMs - 365 * PRED_DAY_MS;
+  const longest = Math.max(0, ...pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => r.distance));
+  const wDist = races.map(d => longest > 0 ? Math.min(d, longest) : d);
+  const trends = races.map((d, i) => predTrend(quality, d, nowMs, wDist[i]));
   if(trends.some(t => !t)) return null;
   const tomorrow = nowMs + PRED_DAY_MS;
   let paces = trends.map(t => t.at(tomorrow));
@@ -3156,11 +3162,11 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
         other.forEach(o => {
           const dt = Math.abs(new Date(o.date).getTime() - tm) / PRED_DAY_MS;
           if(dt > PRED_SHOE_WIN_DAYS) return;
-          const w = predDistWeight(o.distance, races[i]) * predDistWeight(o.distance, r.distance);
+          const w = predDistWeight(o.distance, wDist[i]) * predDistWeight(o.distance, r.distance);
           nw += w; ns += w * predNormPace(o, races[i]);
         });
         if(nw <= 0) return;
-        const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, races[i]);
+        const w = Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, wDist[i]);
         sw += w; sr += w * (predNormPace(r, races[i]) - ns / nw); n++;
       });
       if(n < PRED_SHOE_MIN_N || sw <= 0) return pc;
@@ -3172,11 +3178,9 @@ function predictRacePaces(pool, races, nowMs, shoeModels){
   paces = races.map((d, i) => Math.min(...races.map((d2, j) => paces[j] * Math.pow(d / d2, PRED_RIEGEL_EXP))));
   const consPaces = paces.slice();
   // wall: race longer than the longest run of the last 365 days (all runs)
-  const yearAgo = nowMs - 365 * PRED_DAY_MS;
-  const longest = Math.max(0, ...pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => r.distance));
   const out = paces.map((pc, i) => pc * (1 + PRED_WALL_K * (longest > 0 ? Math.max(0, (races[i] - longest) / longest) : 0)));
   // breakdown for the click-through chart (openPredExplain)
-  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, longest };
+  out.detail = { quality, trends, trendPaces, shoePaces, consPaces, longest, wDist };
   return out;
 }
 
@@ -3326,13 +3330,18 @@ function openPredExplain(i){
   const { pool, races, nowMs, paces, rustMult } = PRED_LAST;
   const D = races[i], det = paces.detail, trend = det.trends[i];
   const finalPace = paces[i] * rustMult, tomorrowMs = nowMs + PRED_DAY_MS;
-  const qSet = new Set(det.quality), yearAgo = nowMs - 365 * PRED_DAY_MS;
-  const pts = pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
-    const tm = new Date(r.date).getTime(), used = qSet.has(r);
-    const w = used ? Math.pow(0.5, (nowMs - tm) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, D) : 0;
-    const v = predNormPace(r, D);
-    return { tm, v, used, w, tip: `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight ' + Math.round(w * 100) + '%' : 'not used: &gt;8% slower than the best nearby'}` };
+  const qSet = new Set(det.quality), yearAgo = nowMs - 365 * PRED_DAY_MS, wD = det.wDist[i];
+  // weight = this run's share of the prediction (all quality runs sum to 100%)
+  const rawW = r => Math.pow(0.5, (nowMs - new Date(r.date).getTime()) / PRED_DAY_MS / PRED_HALFLIFE) * predDistWeight(r.distance, wD);
+  const totW = det.quality.reduce((s, r) => s + rawW(r), 0) || 1;
+  const pts0 = pool.filter(r => new Date(r.date).getTime() >= yearAgo).map(r => {
+    const used = qSet.has(r);
+    return { r, tm: new Date(r.date).getTime(), used, share: used ? rawW(r) / totW : 0, v: predNormPace(r, D) };
   });
+  const maxShare = Math.max(...pts0.map(p => p.share), 1e-9);
+  const pctTxt = x => { const v = x * 100; return v >= 10 ? v.toFixed(0) : v >= 0.95 ? v.toFixed(1) : v >= 0.05 ? v.toFixed(1) : '&lt;0.1'; };
+  const pts = pts0.map(({ r, tm, used, share, v }) => ({ tm, v, used, w: share / maxShare,
+    tip: `${r.date} · ${r.distance} km${r.shoe && r.shoe !== 'N/A' ? ' · ' + r.shoe : ''}<br>real pace <b>${paceStr(Math.round(r.paceSecPerKm))}</b> · converted <b>${paceStr(Math.round(v))}</b><br>${used ? 'quality run, weight <b>' + pctTxt(share) + '%</b>' : 'not used: &gt;8% slower than the best nearby'}` }));
   const t0 = pts.length ? Math.min(...pts.map(p => p.tm)) : yearAgo;
   const sgn = v => (v > 0 ? '+' : '−') + Math.max(1, Math.abs(Math.round(v))) + ' s/km';
   const adj = [];
