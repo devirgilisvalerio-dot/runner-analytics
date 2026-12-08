@@ -822,7 +822,7 @@ td b{ font-family:var(--font-mono); }
         </div>
       </div>
       <div class="filter-group">
-        <div class="filter-label">Pace (min:sec /km)</div>
+        <div class="filter-label">Pace (min:sec/km)</div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="number" class="filter-input" id="runFilterPaceMinM" placeholder="min" min="0" max="15" style="width:60px;" oninput="applyFilters()">
           <span style="color:var(--muted);font-size:14px;">:</span>
@@ -956,9 +956,9 @@ td b{ font-family:var(--font-mono); }
     <div class="card-title"><span>Average per Kilometer</span> <span style="color:var(--muted);font-size:14px;font-weight:400;text-transform:none;letter-spacing:0;font-family:var(--font-mono)">— averaged across all your runs for each km</span></div>
     <div class="splits-grid" id="splitsGrid"></div>
     <div style="display:flex;flex-direction:column;gap:7px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:14px;color:var(--muted2);">
-      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--green)"></span>≤ 5:15 /km</span>
-      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:#ffe566"></span>5:16 – 5:25 /km</span>
-      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--red)"></span>&gt; 5:25 /km</span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--green)"></span>≤ 5:15/km</span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:#ffe566"></span>5:16 – 5:25/km</span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--red)"></span>&gt; 5:25/km</span>
     </div>
   </div>
 
@@ -1428,7 +1428,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 21:02 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 21:18 CET</code></div>
   </div>
 </div>
 
@@ -2495,7 +2495,7 @@ function openKmSplitDetail(km){
   } else {
     body.innerHTML = `
       <div class="kmd-head">
-        <span>TIME /km</span><span>BPM</span><span>DATE</span>
+        <span>TIME/km</span><span>BPM</span><span>DATE</span>
       </div>` + rows.map(r => {
       const pc = splitPaceClass(r.paceSec);
       const paceColor = pc==='pace-mid' ? '#ffe566' : (pc==='pace-fast' ? 'var(--green)' : 'var(--red)');
@@ -2886,7 +2886,7 @@ function renderTrendChart(data) {
             label: ctx => {
               if(ctx.parsed.y == null) return null;
               const v = ctx.parsed.y;
-              if(ctx.dataset.yAxisID === 'yPace') { const m=Math.floor(v); const s=Math.round((v%1)*60); return `${ctx.dataset.label}: ${m}:${String(s).padStart(2,'0')} /km`; }
+              if(ctx.dataset.yAxisID === 'yPace') { const m=Math.floor(v); const s=Math.round((v%1)*60); return `${ctx.dataset.label}: ${m}:${String(s).padStart(2,'0')}/km`; }
               if(ctx.dataset.yAxisID === 'yKm') return `${ctx.dataset.label}: ${v.toFixed(1)} km`;
               return `${ctx.dataset.label}: ${Math.round(v)} bpm`;
             }
@@ -2994,7 +2994,7 @@ function renderZoneLoadChart(canvasId, chartKey, data, sport, n, noteId){
       const kmh = r.durationSec > 0 ? r.distance / (r.durationSec / 3600) : null;
       return kmh ? kmh.toFixed(1) + ' km/h' : null;
     }
-    return r.paceSecPerKm ? paceStr(r.paceSecPerKm) + ' /km' : null;
+    return r.paceSecPerKm ? paceStr(r.paceSecPerKm) + '/km' : null;
   });
   // per-zone km series
   const zoneSeries = ZONELOAD_ZONES.map(() => []);
@@ -3425,13 +3425,13 @@ function openPredExplain(i){
   if(Math.abs(dRust) >= 0.5) adj.push(`rust ${sgn(dRust)}`);
   predChartModal({
     title: PRED_LABELS[i],
-    bigMain: secondsToTime(Math.round(finalPace * D)), bigSub: paceStr(Math.round(finalPace)) + ' /km',
+    bigMain: secondsToTime(Math.round(finalPace * D)), bigSub: paceStr(Math.round(finalPace)) + '/km',
     legend: [['#ff6b4a', 'quality run (used)'], ['#5b6b7d', 'not used (&gt;9% slower than the best nearby)'], ['#00e676', 'tomorrow']],
     yFmt: v => paceStr(Math.round(v)), ySteps: [10, 15, 20, 30, 60, 120], higherIsBetter: false, pts, clip: { above: 150 },
     // the trend is read at the last quality run (det.trendAt), not at tomorrow
     line: { t0, v0: trend.at(t0), t1: det.trendAt, v1: trend.at(det.trendAt), label: `trend ${trend.slope > 0 ? '+' : ''}${trend.slope.toFixed(1)} s/km per month` },
     tomorrow: { tm: tomorrowMs, vLine: trend.at(det.trendAt), v: finalPace, label: paceStr(Math.round(finalPace)),
-                tip: `trend <b>${paceStr(Math.round(trend.at(det.trendAt)))}</b>${adj.length ? '<br>' + adj.join('<br>') : ''}<br>prediction <b>${paceStr(Math.round(finalPace))}</b> /km` }
+                tip: `trend <b>${paceStr(Math.round(trend.at(det.trendAt)))}</b>${adj.length ? '<br>' + adj.join('<br>') : ''}<br>prediction <b>${paceStr(Math.round(finalPace))}</b>/km` }
   });
 }
 
@@ -5214,7 +5214,7 @@ function renderHomeTrendChart(canvasId, chartKey, data) {
           const v = c.parsed.y;
           if(c.dataset.yAxisID === 'yHr') return `BPM: ${Math.round(v)} bpm`;
           if(c.dataset.yAxisID === 'yKm') return `Km: ${v.toFixed(1)} km`;
-          return isBike ? `Speed: ${v.toFixed(1)} km/h` : (()=>{const m=Math.floor(v);const s=Math.round((v%1)*60);return `Pace: ${m}:${String(s).padStart(2,'0')} /km`;})();
+          return isBike ? `Speed: ${v.toFixed(1)} km/h` : (()=>{const m=Math.floor(v);const s=Math.round((v%1)*60);return `Pace: ${m}:${String(s).padStart(2,'0')}/km`;})();
         }}}
       },
       scales:{
@@ -5609,7 +5609,7 @@ function renderProgress(data, sport){
   } else {
     const dSec = Math.round((perfT.last - perfT.first)*60);   // sec/km, neg=faster
     perfBig = `<span class="${cls(-dSec)}">${sign(dSec)} s/km</span>`;
-    perfSub = `${fmtPaceMin(perfT.first)} → ${fmtPaceMin(perfT.last)} /km`;
+    perfSub = `${fmtPaceMin(perfT.first)} → ${fmtPaceMin(perfT.last)}/km`;
   }
   const hrBig = `<span class="${cls(-hrDelta)}">${hrDelta>0?'+':''}${hrDelta.toFixed(1)} bpm</span>`;
   const hrSub = `${hrT.first.toFixed(1)} → ${hrT.last.toFixed(1)} avg`;
@@ -5684,7 +5684,7 @@ function renderProgress(data, sport){
   const TT = { backgroundColor:'rgba(33,46,60,0.97)', borderColor:'#33475a', borderWidth:1, titleColor:'#e8edf2', bodyColor:'#e8edf2', padding:9, cornerRadius:8, titleFont:{family:'DM Mono',size:10}, bodyFont:{family:'DM Mono',size:11}, usePointStyle:true };
   const dashed = (arr,color,axis) => ({ label:'Trend', data:arr, borderColor:color, borderDash:[5,4], borderWidth:1.6, pointRadius:0, fill:false, tension:0, order:0, yAxisID:axis });
   const perfLabel = isBike ? 'Speed' : 'Pace';
-  const perfFmt = c => isBike ? `Speed: ${c.parsed.y.toFixed(1)} km/h` : `Pace: ${fmtPaceMin(c.parsed.y)} /km`;
+  const perfFmt = c => isBike ? `Speed: ${c.parsed.y.toFixed(1)} km/h` : `Pace: ${fmtPaceMin(c.parsed.y)}/km`;
   const yPerf = isBike
     ? { position:'left', ticks:{color:GREEN,font:{family:'DM Mono',size:9},callback:v=>v.toFixed(0)+' km/h'}, grid:{color:GRID}, title:{display:false} }
     : { position:'left', reverse:true, ticks:{color:GREEN,font:{family:'DM Mono',size:9},callback:fmtPaceMin}, grid:{color:GRID}, title:{display:false} };
@@ -5905,7 +5905,7 @@ function renderPersonalRecords(data, sport) {
         html += `<div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;">
           <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono);letter-spacing:1px;margin-bottom:8px">${d.label}</div>
           <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--green)">${timeStr}</div>
-          <div style="font-size:12px;color:var(--muted2);font-family:var(--font-mono);margin-top:4px">${paceDisplay} /km · ${paFmtDate(pr.date)}</div>
+          <div style="font-size:12px;color:var(--muted2);font-family:var(--font-mono);margin-top:4px">${paceDisplay}/km · ${paFmtDate(pr.date)}</div>
         </div>`;
       }
     });
