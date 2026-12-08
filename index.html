@@ -1428,7 +1428,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 20:02 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 21:02 CET</code></div>
   </div>
 </div>
 
@@ -3285,8 +3285,8 @@ function renderPredictions(data) {
 
   const predHTML = (finSec, paceSec) =>
     '<span style="color:var(--text)">' + secondsToTime(Math.round(finSec)) + '</span>' +
-    ' <span style="font-size:14px;color:var(--muted2);margin-left:8px;font-family:var(--font-mono);white-space:nowrap">' + paceStr(Math.round(paceSec)) + ' /km</span>' +
-    ' <span title="Optimal: standard prediction −2%" style="font-size:14px;color:var(--green);margin-left:6px;font-family:var(--font-mono);white-space:nowrap">' + paceStr(Math.round(paceSec * (1 - PRED_OPTIMAL))) + ' /km</span>' + rustTag;
+    ' <span style="font-size:14px;color:var(--muted2);margin-left:8px;font-family:var(--font-mono);white-space:nowrap">' + paceStr(Math.round(paceSec)) + '/km</span>' +
+    ' <span style="font-size:14px;color:var(--muted2);font-family:var(--font-mono);white-space:nowrap">· <span title="Optimal: standard prediction −2%" style="color:var(--green)">' + paceStr(Math.round(paceSec * (1 - PRED_OPTIMAL))) + '/km</span></span>' + rustTag;
 
   PRED_LAST = { pool, races: races.map(r => r.dist), nowMs: now.getTime(), paces, rustMult, shoeSel };
   races.forEach((rc, i) => {
