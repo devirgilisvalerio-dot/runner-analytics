@@ -1450,7 +1450,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>01-Dec-2026 14:19 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>08-Dec-2026 16:41 CET</code></div>
   </div>
 </div>
 
@@ -5536,30 +5536,33 @@ function renderPersonalRecords(data, sport) {
       }
     });
 
-    // Best 10km, HM, Marathon from full sessions
-    sorted.forEach(r => {
-      if(!r.durationSec || !r.distance) return;
-      if(r.distance >= 9.5 && r.distance <= 11) {
-        const pace = r.durationSec / r.distance;
-        const time10k = pace * 10;
-        if(!prs['10km'] || time10k < prs['10km'].time) {
-          prs['10km'] = { time: time10k, date: r.date, pace: pace };
+    // Best 10km, HM, Marathon at the OFFICIAL distance, from ANY run (a fast 10K inside a half counts).
+    //  1) Window: best N consecutive WHOLE km splits (N = floor(target): 10 / 21 / 42), never splitting a km;
+    //     pace = window time / N, time = pace × official distance (10K → exactly the window time).
+    //  2) Whole run, if it is ≥ 99% of the target (so a 9.9 km run counts as a 10K):
+    //     pace = duration / distance, scaled to the official distance. Also covers a run
+    //     whose fast final fraction of a km would otherwise be dropped by the window.
+    const PR_TOLERANCE = 0.99;
+    [['10km', 10], ['hm', 21.0975], ['marathon', 42.195]].forEach(([key, target]) => {
+      const n = Math.floor(target);
+      const consider = (pace, date) => {
+        const time = pace * target;
+        if(!prs[key] || time < prs[key].time) prs[key] = { time, date, pace };
+      };
+      sorted.forEach(r => {
+        const sp = r.kmSplits || [];
+        if(sp.length >= n) {
+          let win = 0;
+          for(let i = 0; i < sp.length; i++) {
+            win += sp[i].paceSec;
+            if(i >= n) win -= sp[i - n].paceSec;
+            if(i >= n - 1) consider(win / n, r.date);
+          }
         }
-      }
-      if(r.distance >= 20.5 && r.distance <= 22) {
-        const pace = r.durationSec / r.distance;
-        const timeHm = pace * 21.0975;
-        if(!prs['hm'] || timeHm < prs['hm'].time) {
-          prs['hm'] = { time: timeHm, date: r.date, pace: pace };
+        if(r.durationSec && r.distance >= target * PR_TOLERANCE) {
+          consider(r.durationSec / r.distance, r.date);
         }
-      }
-      if(r.distance >= 41.5 && r.distance <= 43) {
-        const pace = r.durationSec / r.distance;
-        const timeM = pace * 42.195;
-        if(!prs['marathon'] || timeM < prs['marathon'].time) {
-          prs['marathon'] = { time: timeM, date: r.date, pace: pace };
-        }
-      }
+      });
     });
 
     let html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">';
