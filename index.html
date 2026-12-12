@@ -1428,7 +1428,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>08-Dec-2026 21:18 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>12-Dec-2026 18:01 CET</code></div>
   </div>
 </div>
 
@@ -4654,16 +4654,18 @@ function calWin(){ return (typeof window!=='undefined' && window.innerWidth<=700
 function calStep(){ return 2; }   // Earlier/Later move by 2 months
 let calOffset=0;           // 0 = most recent window; increments page back in time
 let calByDay={};           // 'YYYY-MM-DD' → { run?:sec, bike?:sec, indoor?:sec } — ALL sports that day
+let calActs={};            // 'YYYY-MM-DD' → [activity, …] — for the click-through detail box
 
 // Build the day map from all activities. A day can hold MORE THAN ONE sport (e.g. a
 // morning run + an evening indoor session on the same date) — we keep each sport's
 // total seconds so the cell can show every icon and the footer counts each sport's days.
 function buildCalData(){
-  calByDay={};
+  calByDay={}; calActs={};
   const sportTag=s => s==='cycling' ? 'bike' : s==='indoor' ? 'indoor' : 'run';
   [...allRuns, ...allBikes, ...allIndoor].forEach(a=>{
     if(!a.date) return;
     const tag=sportTag(a.sport);
+    (calActs[a.date] || (calActs[a.date]=[])).push(a);
     const day=calByDay[a.date] || (calByDay[a.date]={});
     day[tag]=(day[tag]||0) + (a.durationSec||0);
   });
@@ -4726,6 +4728,8 @@ function renderHomeCalendar(){
         cell.title=`${d} ${CAL_MONTHS[mo]} ${yr} — `+
           present.map(s=>`${s.name}${ev[s.k]?' '+secondsToTime(ev[s.k]):''}`).join(' · ');
         present.forEach(s=>{ if(s.k==='run') runDays++; else if(s.k==='indoor') indoorDays++; else bikeDays++; });
+        cell.style.cursor='pointer';
+        cell.addEventListener('click', e => { e.stopPropagation(); showCalDetail(key, cell); });
       } else if(key>todayKey){
         cell.className='day future';   // hasn't happened yet — dashed outline, not a rest day
         cell.title=`${d} ${CAL_MONTHS[mo]} ${yr} — upcoming`;
@@ -4768,6 +4772,52 @@ function renderHomeCalendar(){
   // Streak stats across all history (not just the shown window).
   renderCalStreaks(all);
 }
+
+// Click on a day with activities → small box with each activity's details, styled like the
+// Trend Performance tooltip: Running = Pace · BPM · Km, Cycling = Speed · BPM · Km, Indoor = Minutes · BPM.
+function closeCalDetail(){ const o=document.getElementById('calDetail'); if(o) o.remove(); }
+function showCalDetail(key, cell){
+  const open=document.getElementById('calDetail');
+  if(open && open.dataset.key===key){ closeCalDetail(); return; }   // second tap on the same day closes it
+  closeCalDetail();
+  const acts=(calActs[key]||[]).slice().sort((a,b)=>{ const o={running:0,indoor:1,cycling:2}; return (o[a.sport]??0)-(o[b.sport]??0); });
+  if(!acts.length) return;
+  const dot=c=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin-right:7px;vertical-align:-1px"></span>`;
+  const row=(c,t)=>`<div style="margin-top:5px">${dot(c)}${t}</div>`;
+  const block=a=>{
+    const bpm=a.hr ? `BPM: ${a.hr} bpm` : 'BPM: —';
+    if(a.sport==='indoor'){
+      const min=a.durationSec ? Math.round(a.durationSec/60) : null;
+      return row('#ff6b4a', `Minutes: ${min ?? '—'}`) + row('#d7dee6', `BPM: ${a.hr || '—'}`);   // as in the Indoor trend tooltip
+    }
+    const km=a.distance ? `Km: ${(+a.distance).toFixed(1)} km` : 'Km: —';
+    if(a.sport==='cycling'){
+      const sp=(a.durationSec>0 && a.distance>0) ? (a.distance/(a.durationSec/3600)).toFixed(1)+' km/h' : '—';
+      return row('#ff6b4a', `Speed: ${sp}`) + row('#d7dee6', bpm) + row('#00e676', km);
+    }
+    return row('#ff6b4a', `Pace: ${a.paceSecPerKm ? paceStr(Math.round(a.paceSecPerKm))+'/km' : '—'}`) + row('#d7dee6', bpm) + row('#00e676', km);
+  };
+  const NAME={running:'Running', cycling:'Cycling', indoor:'Indoor'}, COL={running:'#00e676', cycling:'#30d0e0', indoor:'#c264ff'};
+  const many=acts.length>1;
+  const box=document.createElement('div');
+  box.id='calDetail'; box.dataset.key=key;
+  box.style.cssText='position:fixed;z-index:1000;background:rgba(33,46,60,0.97);border:1px solid #33475a;border-radius:8px;padding:9px 11px 10px;'+
+    'font-family:var(--font-mono);font-size:12px;color:#e8edf2;box-shadow:0 6px 18px rgba(0,0,0,.35);min-width:150px;white-space:nowrap;';
+  box.innerHTML=`<div style="font-size:11px;font-weight:700">${key}</div>`+
+    acts.map((a,i)=>(many ? `<div style="margin-top:${i?9:6}px;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:${COL[a.sport]||'#e8edf2'}">${NAME[a.sport]||'Activity'}</div>` : '')+block(a)).join('');
+  document.body.appendChild(box);
+  // place next to the cell, kept on screen
+  const r=cell.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+  let x=r.right+8, y=r.top-4;
+  if(x+bw>window.innerWidth-8) x=r.left-bw-8;
+  if(x<8) x=Math.max(8, Math.min(window.innerWidth-bw-8, r.left+r.width/2-bw/2));
+  if(y+bh>window.innerHeight-8) y=window.innerHeight-bh-8;
+  if(y<8) y=8;
+  box.style.left=x+'px'; box.style.top=y+'px';
+}
+document.addEventListener('click', e => { const b=document.getElementById('calDetail'); if(b && !b.contains(e.target)) closeCalDetail(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeCalDetail(); });
+window.addEventListener('scroll', closeCalDetail, { passive:true });
 
 // Weekly streaks + rest days + busiest weekday, over all months we can show.
 function renderCalStreaks(all){
