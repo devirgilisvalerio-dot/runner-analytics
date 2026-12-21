@@ -680,6 +680,7 @@ td b{ font-family:var(--font-mono); }
           <div class="vc-chip" onclick="setVolAvg(3)" id="vcAvg3">3m</div>
           <div class="vc-chip" onclick="setVolAvg(6)" id="vcAvg6">6m</div>
           <div class="vc-chip" onclick="setVolAvg(9)" id="vcAvg9">9m</div>
+          <div class="vc-chip" onclick="setVolAvg(12)" id="vcAvg12">12m</div>
         </div>
       </div>
       <div class="vc-hero">
@@ -1028,12 +1029,12 @@ td b{ font-family:var(--font-mono); }
           <tr>
             <th>Date</th><th>Distance</th><th>Duration</th>
             <th>Avg Pace</th><th>Best km</th>
-            <th>Avg BPM</th><th>Max BPM</th><th>Cadence</th><th>Power</th>
+            <th>Avg BPM</th><th>Max BPM</th><th>Cadence</th>
             <th>Vert.Osc</th><th>Shoe</th>
           </tr>
         </thead>
         <tbody id="runsTable">
-          <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--font-mono);font-size:13px;">
+          <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--font-mono);font-size:13px;">
             No activities loaded. Connect Google Drive to get started.
           </td></tr>
         </tbody>
@@ -1325,13 +1326,14 @@ td b{ font-family:var(--font-mono); }
     <!-- TREND PERFORMANCE (effort + duration, no distance) -->
     <div class="card" style="margin-top:20px;margin-bottom:20px;">
       <div class="card-title"><span>Trend Performance</span> <span style="color:var(--muted);font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;font-family:var(--font-mono)">— effort &amp; duration per session</span></div>
+      <div class="mini-filter" id="trendControlsIndoor"></div>
       <div class="chart-box-lg"><canvas id="indoorTrendChart"></canvas></div>
-      <p id="indoorTrendNote" style="margin-top:10px;font-size:13px;color:var(--muted);font-family:var(--font-mono);"></p>
     </div>
 
     <!-- TRAINING LOAD BY ZONE (minutes per session, area colored by time in HR zone) -->
     <div class="card" id="indoorZoneLoadSection" style="display:none;margin-bottom:20px;">
       <div class="card-title"><span>Training Load by Zone</span> <span style="font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;font-family:var(--font-mono);color:var(--muted)">— minutes per session, area colored by time in each HR zone</span></div>
+      <div class="mini-filter" id="zoneLoadControlsIndoor"></div>
       <div class="chart-box-lg"><canvas id="indoorZoneLoad"></canvas></div>
       <div id="zoneLoadLegendIndoor" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-family:var(--font-mono);font-size:12.5px;color:var(--muted2);"></div>
     </div>
@@ -1428,7 +1430,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>12-Dec-2026 18:01 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>21-Dec-2026 12:00 CET</code></div>
   </div>
 </div>
 
@@ -2256,7 +2258,7 @@ function clearStats() {
 
 function setEmptyTable(){
   document.getElementById('runsTable').innerHTML =
-    `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--font-mono);font-size:13px;">No activities match the current filters.</td></tr>`;
+    `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--font-mono);font-size:13px;">No activities match the current filters.</td></tr>`;
 }
 
 /* ── RENDER ── */
@@ -2677,15 +2679,14 @@ function renderTable(data) {
     const bestPace = r.bestSplitPace ? paceStr(r.bestSplitPace) : '—';
     tbody.innerHTML += `
     <tr>
-      <td style="font-family:var(--font-mono)">${r.date}</td>
-      <td><b>${r.distance} km</b></td>
+      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap"><b>${r.distance}km</b></td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td style="font-family:var(--font-mono);color:var(--green)">${pace}</td>
       <td style="font-family:var(--font-mono);color:var(--accent)">${bestPace}</td>
       <td>${r.hr !== null ? r.hr : nd()}</td>
       <td>${(hm => hm !== null ? hm : nd())(hrMaxOf(r))}</td>
       <td>${r.cad !== null ? r.cad + ' spm' : nd()}</td>
-      <td>${r.power !== null ? r.power + ' W' : nd()}</td>
       <td>${r.vertOsc !== null ? r.vertOsc + ' mm' : nd()}</td>
       <td><span class="badge badge-shoe">${r.shoe}</span></td>
     </tr>`;
@@ -2782,7 +2783,7 @@ function buildTrendControls(containerId){
     `<input type="number" min="2" max="500" step="1" class="mini-input" placeholder="custom"` +
       ` value="${customActive ? TREND_N : ''}" onchange="setTrendN(parseInt(this.value,10))"` +
       ` oninput="this.value=this.value.replace(/[^0-9]/g,'')">` +
-    `<span class="mini-note" id="${containerId === 'trendControlsRun' ? 'trendNoteRun' : 'trendNoteBike'}"></span>`;
+    `<span class="mini-note" id="${containerId === 'trendControlsRun' ? 'trendNoteRun' : containerId === 'trendControlsIndoor' ? 'trendNoteIndoor' : 'trendNoteBike'}"></span>`;
 }
 
 function buildAcwrControls(containerId){
@@ -2839,9 +2840,10 @@ function setTrendN(n){
   if(!Number.isFinite(n) || n < 0) return;
   if(n !== 0 && n < 2) n = 2;
   TREND_N = n;
-  ['trendControlsRun','trendControlsBike'].forEach(buildTrendControls);
+  ['trendControlsRun','trendControlsBike','trendControlsIndoor'].forEach(buildTrendControls);
   if(lastRenderedData && lastRenderedData.length) renderTrendChart(lastRenderedData);
   if(lastBikeRenderedData && lastBikeRenderedData.length) renderBikeTrendChart(lastBikeRenderedData);
+  if(lastIndoorRenderedData && lastIndoorRenderedData.length) renderIndoorTrendChart(lastIndoorRenderedData);
 }
 function setAcwrDays(d){
   if(!Number.isFinite(d) || d < 14) return;
@@ -2953,13 +2955,14 @@ function buildZoneLoadControls(containerId){
     `<input type="number" min="2" max="500" step="1" class="mini-input" placeholder="custom"` +
       ` value="${customActive ? ZONELOAD_N : ''}" onchange="setZoneLoadN(parseInt(this.value,10))"` +
       ` oninput="this.value=this.value.replace(/[^0-9]/g,'')">` +
-    `<span class="mini-note" id="${containerId === 'zoneLoadControlsRun' ? 'zoneLoadNoteRun' : 'zoneLoadNoteBike'}"></span>`;
+    `<span class="mini-note" id="${containerId === 'zoneLoadControlsRun' ? 'zoneLoadNoteRun' : containerId === 'zoneLoadControlsIndoor' ? 'zoneLoadNoteIndoor' : 'zoneLoadNoteBike'}"></span>`;
 }
 function setZoneLoadN(n){
   if(!Number.isFinite(n) || n < 0) return;
   if(n !== 0 && n < 2) n = 2;
   ZONELOAD_N = n;
-  ['zoneLoadControlsRun','zoneLoadControlsBike'].forEach(buildZoneLoadControls);
+  ['zoneLoadControlsRun','zoneLoadControlsBike','zoneLoadControlsIndoor'].forEach(buildZoneLoadControls);
+  if(lastIndoorRenderedData && lastIndoorRenderedData.length) renderIndoorZoneLoad(lastIndoorRenderedData);
   if(lastRenderedData && lastRenderedData.length) renderZoneLoadChart('runZoneLoad','runZoneLoad',lastRenderedData,'running',ZONELOAD_N,'zoneLoadNoteRun');
   if(lastBikeRenderedData && lastBikeRenderedData.length) renderZoneLoadChart('bikeZoneLoad','bikeZoneLoad',lastBikeRenderedData,'cycling',ZONELOAD_N,'zoneLoadNoteBike');
 }
@@ -4127,8 +4130,8 @@ function renderBikeTable(data) {
     const speed = r.durationSec > 0 ? (r.distance / (r.durationSec / 3600)).toFixed(1) + ' km/h' : '—';
     tbody.innerHTML += `
     <tr>
-      <td style="font-family:var(--font-mono)">${r.date}</td>
-      <td><b>${r.distance} km</b></td>
+      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap"><b>${r.distance}km</b></td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td style="font-family:var(--font-mono);color:var(--green)">${speed}</td>
       <td>${r.hr !== null ? r.hr : nd()}</td>
@@ -4166,8 +4169,8 @@ function filterBikeTable() {
     const speed = r.durationSec > 0 ? (r.distance / (r.durationSec / 3600)).toFixed(1) + ' km/h' : '—';
     tbody.innerHTML += `
     <tr>
-      <td style="font-family:var(--font-mono)">${r.date}</td>
-      <td><b>${r.distance} km</b></td>
+      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap"><b>${r.distance}km</b></td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td style="font-family:var(--font-mono);color:var(--green)">${speed}</td>
       <td>${r.hr !== null ? r.hr : nd()}</td>
@@ -4270,10 +4273,10 @@ function renderIndoorDashboard(data) {
 /* INDOOR: TREND — avg BPM + session minutes over time (no distance) */
 function renderIndoorTrendChart(data) {
   destroyChart('indoorTrend');
+  buildTrendControls('trendControlsIndoor');
   const all = [...data].filter(r => r.durationSec > 0).sort((a,b) => new Date(a.date)-new Date(b.date));
-  const sorted = all.slice(-20);
-  const note = document.getElementById('indoorTrendNote');
-  if(note) note.textContent = `Showing ${sorted.length} of ${all.length} session${all.length === 1 ? '' : 's'}`;
+  const sorted = TREND_N > 0 ? all.slice(-TREND_N) : all;   // same "Activities" window as Running/Cycling
+  updateTrendNote('trendNoteIndoor', sorted.length, all.length);
   if(sorted.length < 2) return;
 
   const minsVals = sorted.map(r => +(r.durationSec/60).toFixed(0));
@@ -4337,7 +4340,9 @@ function renderIndoorZoneLoad(data) {
   if(withZones.length < 2){ if(section) section.style.display = 'none'; return; }
   if(section) section.style.display = '';
 
-  const shown = all.slice(-25);
+  buildZoneLoadControls('zoneLoadControlsIndoor');
+  const shown = ZONELOAD_N > 0 ? all.slice(-ZONELOAD_N) : all;   // same "Activities" window as Running/Cycling
+  { const e = document.getElementById('zoneLoadNoteIndoor'); if(e) e.textContent = `Showing ${shown.length} of ${all.length} activit${all.length === 1 ? 'y' : 'ies'}`; }
   const labels = shown.map(r => r.date);
   const mins   = shown.map(r => +(r.durationSec/60).toFixed(1));
   const zoneSeries = ZONELOAD_ZONES.map(() => []);
@@ -4610,7 +4615,7 @@ function renderIndoorHrZones(data) {
 function indoorRow(r){
   return `
     <tr>
-      <td style="font-family:var(--font-mono)">${r.date}</td>
+      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td>${r.hr !== null ? r.hr : nd()}</td>
       <td>${(hm => hm !== null ? hm : nd())(hrMaxOf(r))}</td>
@@ -4927,7 +4932,7 @@ function renderHomeVolume(){
   volLastPhone=volIsPhone();
   // reflect the active avg window in the chips
   const aw=volAvgWindow();
-  [3,6,9].forEach(n=>{ const el=document.getElementById('vcAvg'+n); if(el) el.classList.toggle('active',n===aw); });
+  [3,6,9,12].forEach(n=>{ const el=document.getElementById('vcAvg'+n); if(el) el.classList.toggle('active',n===aw); });
 
   const d=full.slice(-volChartMonths());   // chart: last 6 (phone) / 12 (PC) months
   const cur=d[d.length-1];
@@ -5026,7 +5031,7 @@ function renderHomeVolume(){
 }
 
 function buildVolCards(full){
-  const w=volAvgWindow();                 // 3/4/6/9 closed months (+ avg box)
+  const w=volAvgWindow();                 // 3/6/9/12 closed months (+ avg box)
   const closed=full.slice(0,-1);          // drop the current (in-progress) month
   const window=closed.slice(-w);          // the last w closed months
   // Indoor is time-only: it adds a third split line/days chip ONLY in Time mode with data.
@@ -5603,7 +5608,7 @@ function renderProgress(data, sport){
                         : (r.paceSecPerKm ? paceStr(r.paceSecPerKm) : '—');
     return `<div class="pa-actrow ${ex?'excluded':''}">
       <span class="pa-actdate">${paFmtDate(r.date)}</span>
-      <span class="pa-actval pa-col-dist"><span class="pa-collabel">dist</span> <b>${r.distance} km</b></span>
+      <span class="pa-actval pa-col-dist"><span class="pa-collabel">dist</span> <b>${r.distance}km</b></span>
       <span class="pa-actval"><span class="pa-collabel">${isBike?'spd':'pace'}</span> <b>${pace}</b></span>
       <span class="pa-actval"><span class="pa-collabel">hr</span> <b>${r.hr}</b></span>
       <span class="pa-btnx" onclick="paToggleExclude('${sport}','${r.date}')">${ex?'↺ include':'✕ exclude'}</span>
