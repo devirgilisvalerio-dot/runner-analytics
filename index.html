@@ -68,6 +68,7 @@ body::before{
 .primary{ background:#f2f5f8; color:#111; }
 .success{ background:var(--accent); color:#000; }
 .ghost{ background:transparent; color:var(--accent); border:1px solid var(--accent); }
+.gemini{ background:linear-gradient(90deg,#4796E3 0%,#9177C7 55%,#CA6673 100%); color:#fff; }
 
 /* ── STATS GRID ── */
 .stats-grid{
@@ -634,7 +635,7 @@ td b{ font-family:var(--font-mono); }
       </div>
       <div class="actions">
         <button id="auth-btn"  class="btn primary"  onclick="handleAuthClick()">Sign in with Google</button>
-        <button id="getdata-btn" class="btn ghost" style="display:none;" onclick="openGetData()" title="Copy your activity log as plain text (no GPS, no bike names)">Get data</button>
+        <button id="getdata-btn" class="btn ghost" style="display:none;" onclick="openGetData()" title="Copy your activity log as plain text (no GPS, no bike names)">Ask Gemini</button>
         <button id="sync-btn"  class="btn success"  style="display:none;" onclick="listFiles()">Sync Drive</button>
       </div>
     </div>
@@ -1433,7 +1434,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>21-Dec-2026 12:27 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>21-Dec-2026 13:56 CET</code></div>
   </div>
 </div>
 
@@ -2697,7 +2698,20 @@ async function copyGetData(){
   let ok = false;
   try { await navigator.clipboard.writeText(ta.value); ok = true; }
   catch(e){ try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch(e2){} }
-  if(st) st.textContent = ok ? 'Copied ✓ — paste it into your LLM' : 'Copy blocked: select the text and copy it manually';
+  if(st) st.textContent = ok ? 'Copied ✓' : 'Copy blocked';
+}
+// Copy the log AND open Gemini in the same tap. Everything runs synchronously inside the click
+// (sync copy first, then window.open) so iPhone Safari neither blocks the new tab nor the copy.
+function askGemini(){
+  const ta = document.getElementById('getDataText'), st = document.getElementById('getDataStatus');
+  let ok = false;
+  if(ta){
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); ok = document.execCommand('copy'); } catch(e){}
+    try { if(navigator.clipboard) navigator.clipboard.writeText(ta.value).catch(() => {}); ok = ok || !!navigator.clipboard; } catch(e){}
+    try { ta.setSelectionRange(0, 0); ta.blur(); } catch(e){}
+  }
+  if(st) st.textContent = ok ? 'Copied ✓' : 'Copy blocked';
+  window.open('https://gemini.google.com/app', '_blank', 'noopener');
 }
 function openGetData(){
   closeGetData();
@@ -2717,8 +2731,8 @@ function openGetData(){
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <button class="btn success" onclick="copyGetData()">Copy</button>
         <span id="getDataStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--muted2);"></span>
+        <button class="btn gemini" style="margin-left:auto;" onclick="askGemini()">Ask Gemini</button>
       </div>
-      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">No GPS, no time of day, no track names, no bike names. Nothing is uploaded: the text only goes to your clipboard.</div>
     </div>`;
   ov.addEventListener('click', e => { if(e.target === ov) closeGetData(); });
   document.body.appendChild(ov);
