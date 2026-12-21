@@ -1430,7 +1430,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>21-Dec-2026 12:00 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>21-Dec-2026 12:06 CET</code></div>
   </div>
 </div>
 
@@ -2679,7 +2679,7 @@ function renderTable(data) {
     const bestPace = r.bestSplitPace ? paceStr(r.bestSplitPace) : '—';
     tbody.innerHTML += `
     <tr>
-      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap">${r.date}</td>
       <td style="white-space:nowrap"><b>${r.distance}km</b></td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td style="font-family:var(--font-mono);color:var(--green)">${pace}</td>
@@ -4130,7 +4130,7 @@ function renderBikeTable(data) {
     const speed = r.durationSec > 0 ? (r.distance / (r.durationSec / 3600)).toFixed(1) + ' km/h' : '—';
     tbody.innerHTML += `
     <tr>
-      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap">${r.date}</td>
       <td style="white-space:nowrap"><b>${r.distance}km</b></td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td style="font-family:var(--font-mono);color:var(--green)">${speed}</td>
@@ -4169,7 +4169,7 @@ function filterBikeTable() {
     const speed = r.durationSec > 0 ? (r.distance / (r.durationSec / 3600)).toFixed(1) + ' km/h' : '—';
     tbody.innerHTML += `
     <tr>
-      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap">${r.date}</td>
       <td style="white-space:nowrap"><b>${r.distance}km</b></td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td style="font-family:var(--font-mono);color:var(--green)">${speed}</td>
@@ -4615,7 +4615,7 @@ function renderIndoorHrZones(data) {
 function indoorRow(r){
   return `
     <tr>
-      <td style="font-family:var(--font-mono);white-space:nowrap">${r.date}</td>
+      <td style="white-space:nowrap">${r.date}</td>
       <td style="font-family:var(--font-mono)">${r.duration}</td>
       <td>${r.hr !== null ? r.hr : nd()}</td>
       <td>${(hm => hm !== null ? hm : nd())(hrMaxOf(r))}</td>
