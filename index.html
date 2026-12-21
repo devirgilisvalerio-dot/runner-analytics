@@ -67,6 +67,7 @@ body::before{
 .btn:hover{ transform:translateY(-2px); filter:brightness(1.1); }
 .primary{ background:#f2f5f8; color:#111; }
 .success{ background:var(--accent); color:#000; }
+.ghost{ background:transparent; color:var(--accent); border:1px solid var(--accent); }
 
 /* ── STATS GRID ── */
 .stats-grid{
@@ -490,7 +491,8 @@ td b{ font-family:var(--font-mono); }
   .logo h1{ font-size:32px; }
   .actions{ flex-wrap:wrap; justify-content:flex-end; flex-shrink:0; }
   .status-pill{ max-width:100%; font-size:11px; }
-  .btn{ padding:10px 14px; font-size:14px; }
+  .actions{ gap:6px; }
+  .btn{ padding:8px 9px; font-size:13px; }
   .nav-bar{ gap:5px; margin-bottom:16px; }
   .nav-btn{ flex:1 1 0; min-width:0; padding:10px 4px; font-size:11px; }
   .nav-btn .sport-icon{ margin-right:4px; }
@@ -632,6 +634,7 @@ td b{ font-family:var(--font-mono); }
       </div>
       <div class="actions">
         <button id="auth-btn"  class="btn primary"  onclick="handleAuthClick()">Sign in with Google</button>
+        <button id="getdata-btn" class="btn ghost" style="display:none;" onclick="openGetData()" title="Copy your activity log as plain text (no GPS, no bike names)">Get data</button>
         <button id="sync-btn"  class="btn success"  style="display:none;" onclick="listFiles()">Sync Drive</button>
       </div>
     </div>
@@ -1430,7 +1433,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>21-Dec-2026 12:06 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>21-Dec-2026 12:27 CET</code></div>
   </div>
 </div>
 
@@ -1794,6 +1797,8 @@ function applyActivities(list){
     applyFilters();
   }
   // Indoor tab is always visible (empty until Sync, like Running/Cycling).
+  const gd = document.getElementById('getdata-btn');
+  if(gd) gd.style.display = (allRuns.length || allBikes.length || allIndoor.length) ? 'inline-block' : 'none';
   if(allIndoor.length) renderIndoorTab();
 }
 
@@ -2662,6 +2667,65 @@ function renderBikeComponents() {
       <div style="display:flex;flex-direction:row;gap:14px;flex-wrap:wrap;">${cardsByBike[b.key]}</div>
     </div>`).join('');
 }
+
+/* ── GET DATA: plain-text activity log to paste into an LLM ─────────────────
+   PRIVACY: built from an explicit WHITELIST of computed fields only. CRONO never
+   stores GPS coordinates, time of day or track/file names in its activity data,
+   and nothing here reads them. Shoes are included for runs; bikes (name/model)
+   are NOT included. The text is only copied to the clipboard — nothing is uploaded. */
+function buildTrainingText(){
+  const acts = [...allRuns, ...allBikes, ...allIndoor].filter(a => a.date).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  const v = x => (x === null || x === undefined || x === '' || x === 'N/A' || (typeof x === 'number' && !isFinite(x))) ? '-' : x;
+  const hms = sec => { sec = Math.round(sec || 0); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`; };
+  const line = a => {
+    const sp = a.sport === 'cycling' ? 'ride' : a.sport === 'indoor' ? 'indoor' : 'run';
+    const km = a.distance > 0 ? (+a.distance).toFixed(2) : '-';
+    const pace = sp === 'run' && a.paceSecPerKm ? paceStr(Math.round(a.paceSecPerKm)) + '/km'
+               : sp === 'ride' && a.durationSec > 0 && a.distance > 0 ? (a.distance / (a.durationSec / 3600)).toFixed(1) + 'km/h' : '-';
+    return [a.date, sp, km, hms(a.durationSec), pace, v(a.hr), v(hrMaxOf(a)), v(a.cad), v(a.power), v(a.vertOsc), v(a.elevGain), v(a.calories),
+            sp === 'run' ? v(a.shoe) : '-'].join(' | ');
+  };
+  const first = acts.length ? acts[acts.length - 1].date : '-', last = acts.length ? acts[0].date : '-';
+  return `CRONO training log — ${acts.length} activities (${first} → ${last}), newest first. "-" = not recorded.\n` +
+         'date | sport | km | duration | pace or speed | avg_hr | max_hr | cadence_spm | power_w | vert_osc_mm | elev_gain_m | kcal | shoe\n' +
+         acts.map(line).join('\n');
+}
+function closeGetData(){ const o = document.getElementById('getDataBox'); if(o) o.remove(); }
+async function copyGetData(){
+  const ta = document.getElementById('getDataText'), st = document.getElementById('getDataStatus');
+  if(!ta) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; }
+  catch(e){ try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch(e2){} }
+  if(st) st.textContent = ok ? 'Copied ✓ — paste it into your LLM' : 'Copy blocked: select the text and copy it manually';
+}
+function openGetData(){
+  closeGetData();
+  if(!allRuns.length && !allBikes.length && !allIndoor.length){ alert('Sync Drive first: no activities loaded.'); return; }
+  const txt = buildTrainingText();
+  const n = txt.split('\n').length - 2;
+  const ov = document.createElement('div');
+  ov.id = 'getDataBox';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(5,9,14,.72);z-index:1000;display:flex;align-items:center;justify-content:center;padding:14px;';
+  ov.innerHTML = `
+    <div style="background:var(--card2);border:1px solid rgba(255,107,74,.35);border-radius:12px;padding:14px 16px;width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <span style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase;">Training data · ${n} activities</span>
+        <span onclick="closeGetData()" style="cursor:pointer;color:var(--muted);font-size:18px;padding:0 4px;">✕</span>
+      </div>
+      <textarea id="getDataText" readonly style="width:100%;height:55vh;resize:vertical;background:#17222e;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:var(--font-mono);font-size:11.5px;line-height:1.45;white-space:pre;"></textarea>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button class="btn success" onclick="copyGetData()">Copy</button>
+        <span id="getDataStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--muted2);"></span>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">No GPS, no time of day, no track names, no bike names. Nothing is uploaded: the text only goes to your clipboard.</div>
+    </div>`;
+  ov.addEventListener('click', e => { if(e.target === ov) closeGetData(); });
+  document.body.appendChild(ov);
+  document.getElementById('getDataText').value = txt;
+  copyGetData();   // copy straight away (the button click is the user gesture)
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeGetData(); });
 
 /* TABLE */
 // Max BPM = highest bpm with any recorded time in the activity's HR histogram.
