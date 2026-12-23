@@ -398,11 +398,13 @@ td b{ font-family:var(--font-mono); }
 }
 
 /* ── TRAINING CALENDAR (Overview) ── */
-.cal-nav{ display:flex; align-items:center; gap:14px; margin:14px 0; font-family:var(--font-mono); }
+.cal-nav{ display:flex; align-items:center; gap:14px; margin:14px 0; font-family:var(--font-mono); flex-wrap:wrap; row-gap:10px; }
 .cal-btn{ cursor:pointer; font-family:var(--font-mono); font-size:12px; color:var(--muted2);
   background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:5px 13px; transition:all .15s; }
 .cal-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--text); }
 .cal-btn:disabled{ opacity:.35; cursor:default; }
+.cal-winsel{ display:flex; align-items:center; gap:6px; margin-left:auto; }   /* far right, like Volume's "Avg over" */
+.cal.two-rows{ flex-wrap:wrap; row-gap:14px; }                                   /* 12 months on PC → 2 rows of 6 */
 .cal-range{ font-size:13px; color:var(--text); font-weight:500; min-width:150px; text-align:center; letter-spacing:.5px; }
 .cal-wrap{ padding-bottom:2px; }
 .cal{ display:flex; gap:14px; align-items:flex-start; justify-content:space-between; flex-wrap:nowrap; }
@@ -451,11 +453,11 @@ td b{ font-family:var(--font-mono); }
 
 /* ── VOLUME & CONSISTENCY (Overview) ── */
 .vc-seg{ display:flex; align-items:center; gap:6px; margin:0 0 20px; font-family:var(--font-mono); flex-wrap:wrap; }
-.vc-chip{ cursor:pointer; font-size:12px; color:var(--muted2); background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:5px 13px; user-select:none; transition:all .15s; }
+.vc-chip{ cursor:pointer; font-size:12px; color:var(--muted2); background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:5px 8px; user-select:none; transition:all .15s; }
 .vc-chip.active{ color:var(--bg); background:var(--accent); border-color:var(--accent); font-weight:600; }
 .vc-avgsel{ display:flex; align-items:center; gap:6px; margin-left:auto; }   /* far right */
 .vc-avglbl{ font-size:11px; color:var(--muted); letter-spacing:.5px; text-transform:uppercase; margin-right:2px; }
-@media(max-width:700px){ .vc-avgsel{ margin-left:0; } }   /* wrap under on phone */
+@media(max-width:700px){ .vc-avgsel{ margin-left:0; } .cal-winsel{ margin-left:0; } }   /* wrap under on phone */
 .vc-hero{ display:flex; align-items:center; gap:34px; flex-wrap:wrap; }
 .vc-left{ flex:0 0 300px; min-width:260px; }
 .vc-curlbl{ font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
@@ -667,6 +669,7 @@ td b{ font-family:var(--font-mono); }
         <button class="cal-btn" id="calPrev" onclick="shiftCal(-1)" aria-label="Earlier">‹</button>
         <span class="cal-range" id="calRange">—</span>
         <button class="cal-btn" id="calNext" onclick="shiftCal(1)" aria-label="Later">›</button>
+        <div class="cal-winsel" id="calWinSel"></div>
       </div>
       <div class="cal-wrap"><div class="cal" id="homeCal"></div></div>
       <div class="cal-legend" id="homeCalLegend"></div>
@@ -1434,7 +1437,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>21-Dec-2026 13:56 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>23-Dec-2026 13:36 CET</code></div>
   </div>
 </div>
 
@@ -2700,8 +2703,9 @@ async function copyGetData(){
   catch(e){ try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch(e2){} }
   if(st) st.textContent = ok ? 'Copied ✓' : 'Copy blocked';
 }
-// Copy the log AND open Gemini in the same tap. Everything runs synchronously inside the click
-// (sync copy first, then window.open) so iPhone Safari neither blocks the new tab nor the copy.
+// Copy the log in the same tap that follows the "Ask Gemini" LINK. It is a real <a> to
+// gemini.google.com/chat (not window.open): that path is claimed by the Gemini iOS app in Google's
+// apple-app-site-association, so on iPhone a tap opens the app; elsewhere it opens Gemini on the web.
 function askGemini(){
   const ta = document.getElementById('getDataText'), st = document.getElementById('getDataStatus');
   let ok = false;
@@ -2711,7 +2715,7 @@ function askGemini(){
     try { ta.setSelectionRange(0, 0); ta.blur(); } catch(e){}
   }
   if(st) st.textContent = ok ? 'Copied ✓' : 'Copy blocked';
-  window.open('https://gemini.google.com/app', '_blank', 'noopener');
+  // no preventDefault: the link itself opens Gemini (app on iPhone)
 }
 function openGetData(){
   closeGetData();
@@ -2731,7 +2735,7 @@ function openGetData(){
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <button class="btn success" onclick="copyGetData()">Copy</button>
         <span id="getDataStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--muted2);"></span>
-        <button class="btn gemini" style="margin-left:auto;" onclick="askGemini()">Ask Gemini</button>
+        <a class="btn gemini" style="margin-left:auto;text-decoration:none;display:inline-block;" href="https://gemini.google.com/chat" target="_blank" rel="noopener" onclick="askGemini()">Ask Gemini</a>
       </div>
     </div>`;
   ov.addEventListener('click', e => { if(e.target === ov) closeGetData(); });
@@ -4733,7 +4737,18 @@ const CAL_ICON_BIKE='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.
 const CAL_ICON_INDOOR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h4.5"/><path d="M14.5 21H19"/><path d="M7.5 21V8h3.2"/><path d="M16 21v-9h-3"/><path d="M7.5 11.5L16 12.5"/><circle cx="7.5" cy="15.6" r="2.9" fill="currentColor" stroke="none"/></svg>';
 const CAL_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // Responsive window: 6 months on laptop, 4 on phone. Step matches (3 / 2).
-function calWin(){ return (typeof window!=='undefined' && window.innerWidth<=700) ? 4 : 6; }
+// User-picked window (Volume-style chips): PC 6 (default) / 12 · phone 4 (default) / 6 / 8 / 12.
+let CAL_WIN=null;
+function calIsPhone(){ return typeof window!=='undefined' && window.innerWidth<=700; }
+function calWinOptions(){ return calIsPhone() ? [4,6,8,12] : [6,12]; }
+function calWin(){ const o=calWinOptions(); return (CAL_WIN && o.includes(CAL_WIN)) ? CAL_WIN : o[0]; }
+function setCalWin(n){ CAL_WIN=n; calOffset=0; renderHomeCalendar(); }
+function buildCalWinChips(){
+  const el=document.getElementById('calWinSel'); if(!el) return;
+  const w=calWin();
+  el.innerHTML=`<span class="vc-avglbl">Show</span>`+
+    calWinOptions().map(n=>`<div class="vc-chip${n===w?' active':''}" onclick="setCalWin(${n})">${n}m</div>`).join('');
+}
 function calStep(){ return 2; }   // Earlier/Later move by 2 months
 let calOffset=0;           // 0 = most recent window; increments page back in time
 let calByDay={};           // 'YYYY-MM-DD' → { run?:sec, bike?:sec, indoor?:sec } — ALL sports that day
@@ -4782,6 +4797,8 @@ function renderHomeCalendar(){
 
   const todayKey=new Date().toISOString().split('T')[0];   // days after this are "future"
   const host=document.getElementById('homeCal'); host.innerHTML='';
+  host.classList.toggle('two-rows', WIN>6 && !calIsPhone());
+  buildCalWinChips();
   win.forEach(([yr,mo])=>{
     const month=document.createElement('div'); month.className='month';
     const lbl=document.createElement('div'); lbl.className='month-lbl'; lbl.textContent=CAL_MONTHS[mo]+" '"+String(yr).slice(-2); month.appendChild(lbl);
