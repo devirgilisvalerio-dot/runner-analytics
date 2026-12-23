@@ -404,7 +404,7 @@ td b{ font-family:var(--font-mono); }
 .cal-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--text); }
 .cal-btn:disabled{ opacity:.35; cursor:default; }
 .cal-winsel{ display:flex; align-items:center; gap:6px; margin-left:auto; }   /* far right, like Volume's "Avg over" */
-.cal.two-rows{ flex-wrap:wrap; row-gap:14px; }                                   /* 12 months on PC → 2 rows of 6 */
+.cal.two-rows{ flex-wrap:wrap; row-gap:14px; }                                   /* 12/24 months on PC → rows of 6 */
 .cal-range{ font-size:13px; color:var(--text); font-weight:500; min-width:150px; text-align:center; letter-spacing:.5px; }
 .cal-wrap{ padding-bottom:2px; }
 .cal{ display:flex; gap:14px; align-items:flex-start; justify-content:space-between; flex-wrap:nowrap; }
@@ -453,11 +453,11 @@ td b{ font-family:var(--font-mono); }
 
 /* ── VOLUME & CONSISTENCY (Overview) ── */
 .vc-seg{ display:flex; align-items:center; gap:6px; margin:0 0 20px; font-family:var(--font-mono); flex-wrap:wrap; }
-.vc-chip{ cursor:pointer; font-size:12px; color:var(--muted2); background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:5px 8px; user-select:none; transition:all .15s; }
+.vc-chip{ cursor:pointer; font-size:12px; color:var(--muted2); background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:5px 6px; user-select:none; transition:all .15s; }
 .vc-chip.active{ color:var(--bg); background:var(--accent); border-color:var(--accent); font-weight:600; }
 .vc-avgsel{ display:flex; align-items:center; gap:6px; margin-left:auto; }   /* far right */
 .vc-avglbl{ font-size:11px; color:var(--muted); letter-spacing:.5px; text-transform:uppercase; margin-right:2px; }
-@media(max-width:700px){ .vc-avgsel{ margin-left:0; } .cal-winsel{ margin-left:0; } }   /* wrap under on phone */
+@media(max-width:700px){ .vc-avgsel{ margin-left:0; } }   /* wrap under on phone (calendar chips stay on the right) */
 .vc-hero{ display:flex; align-items:center; gap:34px; flex-wrap:wrap; }
 .vc-left{ flex:0 0 300px; min-width:260px; }
 .vc-curlbl{ font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
@@ -666,9 +666,6 @@ td b{ font-family:var(--font-mono); }
     <div class="card" id="homeCalSection" style="margin-top:20px;margin-bottom:20px;display:none;">
       <div class="card-title"><span>Training Calendar</span></div>
       <div class="cal-nav">
-        <button class="cal-btn" id="calPrev" onclick="shiftCal(-1)" aria-label="Earlier">‹</button>
-        <span class="cal-range" id="calRange">—</span>
-        <button class="cal-btn" id="calNext" onclick="shiftCal(1)" aria-label="Later">›</button>
         <div class="cal-winsel" id="calWinSel"></div>
       </div>
       <div class="cal-wrap"><div class="cal" id="homeCal"></div></div>
@@ -688,6 +685,7 @@ td b{ font-family:var(--font-mono); }
           <div class="vc-chip" onclick="setVolAvg(6)" id="vcAvg6">6m</div>
           <div class="vc-chip" onclick="setVolAvg(9)" id="vcAvg9">9m</div>
           <div class="vc-chip" onclick="setVolAvg(12)" id="vcAvg12">12m</div>
+          <div class="vc-chip" onclick="setVolAvg(24)" id="vcAvg24">24m</div>
         </div>
       </div>
       <div class="vc-hero">
@@ -1437,7 +1435,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>23-Dec-2026 13:36 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>23-Dec-2026 14:05 CET</code></div>
   </div>
 </div>
 
@@ -4737,10 +4735,10 @@ const CAL_ICON_BIKE='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.
 const CAL_ICON_INDOOR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h4.5"/><path d="M14.5 21H19"/><path d="M7.5 21V8h3.2"/><path d="M16 21v-9h-3"/><path d="M7.5 11.5L16 12.5"/><circle cx="7.5" cy="15.6" r="2.9" fill="currentColor" stroke="none"/></svg>';
 const CAL_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // Responsive window: 6 months on laptop, 4 on phone. Step matches (3 / 2).
-// User-picked window (Volume-style chips): PC 6 (default) / 12 · phone 4 (default) / 6 / 8 / 12.
+// User-picked window (Volume-style chips): PC 6 (default) / 12 / 24 · phone 4 (default) / 8 / 12 / 24.
 let CAL_WIN=null;
 function calIsPhone(){ return typeof window!=='undefined' && window.innerWidth<=700; }
-function calWinOptions(){ return calIsPhone() ? [4,6,8,12] : [6,12]; }
+function calWinOptions(){ return calIsPhone() ? [4,8,12,24] : [6,12,24]; }
 function calWin(){ const o=calWinOptions(); return (CAL_WIN && o.includes(CAL_WIN)) ? CAL_WIN : o[0]; }
 function setCalWin(n){ CAL_WIN=n; calOffset=0; renderHomeCalendar(); }
 function buildCalWinChips(){
@@ -4854,10 +4852,10 @@ function renderHomeCalendar(){
   });
 
   const a=win[0], b=win[win.length-1];
-  document.getElementById('calRange').textContent =
+  const calRangeEl = document.getElementById('calRange');   // range label removed 23-Dec-2026
+  if(calRangeEl) calRangeEl.textContent =
     `${CAL_MONTHS[a[1]]} '${String(a[0]).slice(-2)} – ${CAL_MONTHS[b[1]]} '${String(b[0]).slice(-2)}`;
-  document.getElementById('calPrev').disabled = (start<=0);
-  document.getElementById('calNext').disabled = (start>=maxStart);
+  // (‹ › arrows removed 23-Dec-2026: the window is picked with the 4/6/8/12m chips and always ends at the current month)
   calLastWin=WIN;
 
   document.getElementById('homeCalLegend').innerHTML =
@@ -5027,7 +5025,7 @@ function renderHomeVolume(){
   volLastPhone=volIsPhone();
   // reflect the active avg window in the chips
   const aw=volAvgWindow();
-  [3,6,9,12].forEach(n=>{ const el=document.getElementById('vcAvg'+n); if(el) el.classList.toggle('active',n===aw); });
+  [3,6,9,12,24].forEach(n=>{ const el=document.getElementById('vcAvg'+n); if(el) el.classList.toggle('active',n===aw); });
 
   const d=full.slice(-volChartMonths());   // chart: last 6 (phone) / 12 (PC) months
   const cur=d[d.length-1];
@@ -5126,7 +5124,7 @@ function renderHomeVolume(){
 }
 
 function buildVolCards(full){
-  const w=volAvgWindow();                 // 3/6/9/12 closed months (+ avg box)
+  const w=volAvgWindow();                 // 3/6/9/12/24 closed months (+ avg box)
   const closed=full.slice(0,-1);          // drop the current (in-progress) month
   const window=closed.slice(-w);          // the last w closed months
   // Indoor is time-only: it adds a third split line/days chip ONLY in Time mode with data.
