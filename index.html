@@ -1449,7 +1449,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>29-Dec-2026 13:42 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>29-Dec-2026 14:37 CET</code></div>
   </div>
 </div>
 
@@ -5238,7 +5238,7 @@ function ssMonthClick(e, key, k){
   const NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const unit = d.m === 'n' ? '' : ' ';
   const row = (yr, o, col, future) => `<div style="margin-top:5px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:7px;vertical-align:-1px"></span>${yr} · ` +
-    (future ? '—' : `<b>${ssFmt(o.v, d.m)}</b>${d.m === 'n' ? ' sessions' : ` · ${o.n} session${o.n === 1 ? '' : 's'}`}`) + `</div>`;
+    (future ? '—' : `${ssFmt(o.v, d.m)}${d.m === 'n' ? ' sessions' : ''}`) + `</div>`;   // only the picked unit, no bold
   const future = k > d.todayMonth;
   let html = `<div style="font-size:11px;font-weight:700">${NAMES[k]}${k === d.todayMonth ? ' (so far)' : ''}</div>` +
              row(d.curYear, d.cur[k], d.color, future) +
