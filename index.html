@@ -569,6 +569,15 @@ td b{ font-family:var(--font-mono); }
 .ss-deltas .ss-d{ margin-top:0; }
 .ss-d.up{ color:var(--green); } .ss-d.dn{ color:var(--red); } .ss-d.flat{ color:var(--muted); }
 .ss-chart{ display:block; margin:12px 0 2px; }
+/* PC: Running · Cycling · Indoor side by side, one row (phone keeps them stacked) */
+@media(min-width:701px){
+  #homeSeasonSummary{ display:grid; grid-template-columns:repeat(var(--ss-n,3), minmax(0,1fr)); gap:14px; }
+  #homeSeasonSummary .ss-card{ margin-bottom:0; padding:11px 14px; }
+  #homeSeasonSummary .ss-hero .n{ font-size:44px; }
+  #homeSeasonSummary .ss-pills{ gap:8px; }
+  #homeSeasonSummary .ss-pill{ flex:1 1 calc(50% - 4px); min-width:0; }
+  #homeSeasonSummary .ss-pill .pv{ font-size:22px; }
+}
 .ss-chart text{ font-family:var(--font-mono); font-size:10px; fill:var(--muted); }
 .ss-leg{ display:flex; gap:16px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px; color:var(--muted2); margin:2px 0 14px; }
 .ss-leg i{ display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:3px; }
@@ -1440,7 +1449,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>29-Dec-2026 12:18 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>29-Dec-2026 12:31 CET</code></div>
   </div>
 </div>
 
@@ -5273,8 +5282,12 @@ function renderHomeSeason(){
   const prevCut = ssSameDateLastYear(todayStr);
   const todayFrac = ssDayFrac(todayStr);
   const byDate = l => l.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  // chart width = card inner width (card padding 24px desktop / 18px phone, + 3px left border)
-  const chartW = (host.clientWidth || 520) - (window.innerWidth <= 700 ? 39 : 51);
+  // chart width = card inner width. Phone: cards stacked (padding 18px + 3px border).
+  // PC: the cards share one row (gap 14px, padding 14px + 3px left / 1px right border).
+  const nCards = [allRuns, allBikes, allIndoor].filter(l => l.some(a => a.date && (a.date.startsWith(curYear + '-') || a.date.startsWith(prevYear + '-')))).length || 1;
+  const phone = window.innerWidth <= 700, hostW = host.clientWidth || 520;
+  host.style.setProperty('--ss-n', nCards);
+  const chartW = phone ? hostW - 39 : (hostW - 14 * (nCards - 1)) / nCards - 32;
 
   const SPORTS = [
     { key:'run',    label:'Running', color:'#00e676', icon:CAL_ICON_RUN,    list:allRuns,   metrics:['km','h','n'] },
