@@ -1449,7 +1449,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>29-Dec-2026 14:37 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>29-Dec-2026 14:48 CET</code></div>
   </div>
 </div>
 
@@ -5424,7 +5424,7 @@ function renderHomeSeason(){
         <div class="ss-hero" style="margin-bottom:4px"><span class="n" style="color:${sp.color}">${ssFmt(ch.curNow, m)}</span><span class="u">${nTxt}</span></div>
         ${heroDelta}
         ${ch.svg}
-        <div class="ss-leg">${prevAll.length ? `<span><i style="background:#c9cfd6"></i>${prevYear} total <b>${ssFmt(ch.prevTot, m)}</b></span>` : ''}<span><i style="background:${sp.color}"></i>${curYear}</span></div>
+        <div class="ss-leg">${prevAll.length ? `<span><i style="background:#c9cfd6"></i>${prevYear}</span>` : ''}<span><i style="background:${sp.color}"></i>${curYear}</span></div>
         ${pills.length ? `<div class="ss-pills">${pills.join('')}</div>` : ''}
       </div>`;
   });
