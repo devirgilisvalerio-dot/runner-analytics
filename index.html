@@ -1449,7 +1449,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>29-Dec-2026 12:54 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>29-Dec-2026 13:30 CET</code></div>
   </div>
 </div>
 
@@ -5225,6 +5225,45 @@ function hmShort(sec){ const m=Math.round(sec/60); return m>=60 ? `${Math.floor(
 // the per-session averages (pace/speed, distance, time, BPM) vs the same period last year.
 const SS_METRIC = { run:'km', bike:'km', indoor:'h' };
 function setSeasonMetric(sport, m){ SS_METRIC[sport] = m; renderHomeSeason(); }
+const SS_SPAN = { run:12, bike:12, indoor:12 };
+const SS_MONTHS = {};   // per sport: { cur:[{v,n}×12], prev:[…], … } for the month tap box
+function closeSsMonth(){ const b = document.getElementById('ssMonthBox'); if(b) b.remove(); document.querySelectorAll('.ss-hit').forEach(r => r.setAttribute('fill-opacity', '0')); }
+function ssMonthClick(e, key, k){
+  e.stopPropagation();
+  const open = document.getElementById('ssMonthBox');
+  if(open && open.dataset.key === key + k){ closeSsMonth(); return; }   // same month again → close
+  closeSsMonth();
+  const d = SS_MONTHS[key]; if(!d) return;
+  e.target.setAttribute('fill-opacity', '0.06');                       // highlight the month band
+  const NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const unit = d.m === 'n' ? '' : ' ';
+  const row = (yr, o, col, future) => `<div style="margin-top:5px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:7px;vertical-align:-1px"></span>${yr} · ` +
+    (future ? '—' : `<b>${ssFmt(o.v, d.m)}</b>${d.m === 'n' ? ' sessions' : ` · ${o.n} session${o.n === 1 ? '' : 's'}`}`) + `</div>`;
+  const future = k > d.todayMonth;
+  let html = `<div style="font-size:11px;font-weight:700">${NAMES[k]}${k === d.todayMonth ? ' (so far)' : ''}</div>` +
+             row(d.curYear, d.cur[k], d.color, future) +
+             (d.hasPrev ? row(d.prevYear, d.prev[k], '#c9cfd6', false) : '');
+  if(d.hasPrev && !future){
+    const diff = d.cur[k].v - d.prev[k].v;
+    if(Math.abs(diff) > 0.05) html += `<div style="margin-top:6px;color:${diff > 0 ? 'var(--green)' : 'var(--red)'}">${diff > 0 ? '▲ +' : '▼ '}${ssFmt(diff, d.m)}${d.m === 'n' ? ' sessions' : ''}</div>`;
+  }
+  const box = document.createElement('div');
+  box.id = 'ssMonthBox'; box.dataset.key = key + k;
+  box.style.cssText = 'position:fixed;z-index:1000;background:rgba(33,46,60,0.97);border:1px solid #33475a;border-radius:8px;padding:9px 11px 10px;' +
+    'font-family:var(--font-mono);font-size:12px;color:#e8edf2;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;';
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  const bw = box.offsetWidth, bh = box.offsetHeight;
+  let x = e.clientX + 12, y = e.clientY - bh - 10;
+  if(x + bw > window.innerWidth - 8) x = e.clientX - bw - 12;
+  if(x < 8) x = 8;
+  if(y < 8) y = e.clientY + 14;
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+}
+document.addEventListener('click', e => { const b = document.getElementById('ssMonthBox'); if(b && !b.contains(e.target)) closeSsMonth(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSsMonth(); });
+window.addEventListener('scroll', () => { if(document.getElementById('ssMonthBox')) closeSsMonth(); }, { passive: true });    // chart zoom from January: 3 / 6 / 12 months (default 12)
+function setSeasonSpan(sport, n){ SS_SPAN[sport] = n; renderHomeSeason(); }
 function ssDayFrac(dateStr){            // position in its year, 0 … 1 (Jan 1 = 0, Dec 31 ≈ 1)
   const y = +dateStr.slice(0,4), d = new Date(dateStr + 'T12:00:00');
   const start = new Date(y, 0, 1, 12), end = new Date(y + 1, 0, 1, 12);
@@ -5242,35 +5281,52 @@ function ssFmt(v, m){
 }
 // W = the real width the chart will get on screen, so the SVG is drawn ~1:1 (text and lines keep
 // their size on a wide PC screen instead of being scaled up like a picture).
-function ssChart(sp, prevList, curList, todayFrac, m, prevYear, W){
+// span = months shown on the x-axis, always from January: 3 (Jan–Mar), 6 (Jan–Jun), 12 (Jan–Dec).
+// The numbers above the chart don't change with it — it's a zoom on the start of the year.
+function ssChart(sp, prevList, curList, todayFrac, m, prevYear, W, span){
   W = Math.max(300, Math.round(W || 520));
+  span = [3, 6, 12].includes(span) ? span : 12;
+  const F = span / 12;                                                // visible fraction of the year
   const H = 200, T = 14, B = 20;
   let L = 36;   // left margin = width of the y-axis labels (set below)
-  let R = 14;   // right margin = room for the end-of-line total only (set below once it's known)
+  let R = 14;   // right margin = room for the end-of-line value only (set below once it's known)
   const cum = list => { let s = 0; const p = [[0, 0]]; list.forEach(a => { s += ssVal(a, m); p.push([ssDayFrac(a.date), s]); }); return p; };
-  const prev = cum(prevList), cur = cum(curList);
-  cur.push([todayFrac, cur[cur.length - 1][1]]);                     // flat to today
-  const prevTot = prev[prev.length - 1][1]; prev.push([1, prevTot]);  // flat to Dec 31
-  const prevAtToday = prev.reduce((v, q) => q[0] <= todayFrac ? q[1] : v, 0);
-  const curNow = cur[cur.length - 1][1];
-  const maxV = Math.max(prevTot, curNow, 1) * 1.06;
-  if(prevTot > 0) R = 12 + Math.ceil(7.6 * ssFmt(prevTot, m).length);   // 12.5px bold ≈ 7.6px per character
-  L = 9 + Math.ceil(6.1 * String(Math.round(maxV / 1.06)).length);          // 10px mono ≈ 6.1px per digit
-  const X = f => L + f * (W - L - R), Y = v => H - B - v / maxV * (H - T - B);
+  const valAt = (p, f) => p.reduce((v, q) => q[0] <= f ? q[1] : v, 0);
+  const clip = (p, f) => { const out = p.filter(q => q[0] <= f); out.push([f, valAt(p, f)]); return out; };
+  const prevFull = cum(prevList), curFull = cum(curList);
+  const prevTot = prevFull[prevFull.length - 1][1];                   // whole last year (legend)
+  const prevAtToday = valAt(prevFull, todayFrac), curNow = valAt(curFull, todayFrac);
+  const curEnd = Math.min(todayFrac, F);                              // this year's line stops at today (or the zoom edge)
+  const prev = clip(prevFull, F), cur = clip(curFull, curEnd);
+  const prevEnd = prev[prev.length - 1][1];                           // last year at the right edge of the chart
+  const maxV = Math.max(prevEnd, cur[cur.length - 1][1], 1) * 1.06;
+  if(prevTot > 0) R = 12 + Math.ceil(7.6 * ssFmt(prevEnd, m).length);  // 12.5px bold ≈ 7.6px per character
+  L = 9 + Math.ceil(6.1 * String(Math.round(maxV / 1.06)).length);      // 10px mono ≈ 6.1px per digit
+  const X = f => L + f / F * (W - L - R), Y = v => H - B - v / maxV * (H - T - B);
   const path = p => p.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ');
-  const MON = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const MON = span === 12 ? ['J','F','M','A','M','J','J','A','S','O','N','D']
+                          : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   let g = '';
-  for(let k = 0; k < 12; k++) g += `<text x="${X((k + .5) / 12)}" y="${H - 5}" text-anchor="middle">${MON[k]}</text>`;
+  for(let k = 0; k < span; k++) g += `<text x="${X((k + .5) / 12)}" y="${H - 5}" text-anchor="middle">${MON[k]}</text>`;
   [0.5, 1].forEach(f => { const v = maxV * f / 1.06; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.05)"/><text x="${L - 5}" y="${Y(v) + 3}" text-anchor="end">${Math.round(v)}</text>`; });
   if(prevTot > 0){
     g += `<path d="${path(prev)}" fill="none" stroke="#c9cfd6" stroke-opacity=".7" stroke-width="2"/>`;
-    g += `<circle cx="${X(1)}" cy="${Y(prevTot)}" r="3" fill="#c9cfd6"/>` +
-         `<text x="${X(1) + 7}" y="${Y(prevTot) + 4}" style="fill:var(--text);font-size:12.5px;font-weight:700">${ssFmt(prevTot, m)}</text>`;
-    g += `<line x1="${X(0)}" x2="${X(todayFrac)}" y1="${Y(prevAtToday)}" y2="${Y(prevAtToday)}" stroke="#c9cfd6" stroke-dasharray="3 3" stroke-opacity=".6"/>` +
-         `<text x="${X(0) + 4}" y="${Y(prevAtToday) - 6}" style="fill:var(--text);font-size:10.5px">${prevYear} today · ${ssFmt(prevAtToday, m)}</text>`;
+    g += `<circle cx="${X(F)}" cy="${Y(prevEnd)}" r="3" fill="#c9cfd6"/>` +
+         `<text x="${X(F) + 7}" y="${Y(prevEnd) + 4}" style="fill:var(--text);font-size:12.5px;font-weight:700">${ssFmt(prevEnd, m)}</text>`;
+    if(todayFrac <= F)   // "last year at today" only makes sense while today is inside the zoom
+      g += `<line x1="${X(0)}" x2="${X(todayFrac)}" y1="${Y(prevAtToday)}" y2="${Y(prevAtToday)}" stroke="#c9cfd6" stroke-dasharray="3 3" stroke-opacity=".6"/>` +
+           `<text x="${X(0) + 4}" y="${Y(prevAtToday) - 6}" style="fill:var(--text);font-size:10.5px">${prevYear} today · ${ssFmt(prevAtToday, m)}</text>`;
   }
   g += `<path d="${path(cur)}" fill="none" stroke="${sp.color}" stroke-width="2.6"/>`;
-  g += `<circle cx="${X(todayFrac)}" cy="${Y(curNow)}" r="9" fill="${sp.color}" fill-opacity=".25"/><circle cx="${X(todayFrac)}" cy="${Y(curNow)}" r="4.5" fill="${sp.color}"/>`;
+  // tap / click a month → that month's figures (ssMonthClick); the band highlights the picked month
+  for(let k = 0; k < span; k++){
+    const x0 = X(k / 12), x1 = X((k + 1) / 12);
+    g += `<rect class="ss-hit" data-k="${k}" x="${x0.toFixed(1)}" y="${T}" width="${(x1 - x0).toFixed(1)}" height="${H - T - B + 14}" fill="#ffffff" fill-opacity="0" style="cursor:pointer" onclick="ssMonthClick(event,'${sp.key}',${k})"/>`;
+  }
+  if(todayFrac <= F){
+    const yNow = Y(curNow);
+    g += `<circle cx="${X(todayFrac)}" cy="${yNow}" r="9" fill="${sp.color}" fill-opacity=".25"/><circle cx="${X(todayFrac)}" cy="${yNow}" r="4.5" fill="${sp.color}"/>`;
+  }
   return { svg: `<svg class="ss-chart" viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`, prevTot, prevAtToday, curNow };
 }
 
@@ -5306,7 +5362,9 @@ function renderHomeSeason(){
     const prevYtd  = prevAll.filter(a => a.date <= prevCut);
     const noData = !curList.length && !prevAll.length;       // still shown: card stays, just empty
     const m = sp.metrics.includes(SS_METRIC[sp.key]) ? SS_METRIC[sp.key] : sp.metrics[0];
-    const ch = ssChart(sp, prevAll, curList, todayFrac, m, prevYear, chartW);
+    const ch = ssChart(sp, prevAll, curList, todayFrac, m, prevYear, chartW, SS_SPAN[sp.key]);
+    const byMonth = list => { const o = Array.from({ length: 12 }, () => ({ v: 0, n: 0 })); list.forEach(a => { const k = +a.date.slice(5, 7) - 1; o[k].v += ssVal(a, m); o[k].n++; }); return o; };
+    SS_MONTHS[sp.key] = { cur: byMonth(curList), prev: byMonth(prevAll), curYear, prevYear, m, color: sp.color, label: sp.label, todayMonth: +todayStr.slice(5, 7) - 1, hasPrev: prevAll.length > 0 };
     const cur = seasonAgg(curList), prev = seasonAgg(prevYtd);   // averages: same period both years
 
     // hero: total so far + delta vs the same date last year
@@ -5315,6 +5373,7 @@ function renderHomeSeason(){
       ? seasonDelta(`${d >= 0 ? '+' : ''}${ssFmt(d, m)}${ch.prevAtToday > 0 ? ` (${d >= 0 ? '+' : ''}${Math.round(d / ch.prevAtToday * 100)}%)` : ''} vs same date ${prevYear}`, d > 0 ? 1 : d < 0 ? -1 : 0)
       : `<div class="ss-d flat">new this year</div>`;
     const nTxt = m === 'n' ? `sessions so far in ${curYear}` : `so far in ${curYear} · ${curList.length} session${curList.length === 1 ? '' : 's'}`;
+    const spanChips = [3, 6, 12].map(n => `<div class="vc-chip${n === SS_SPAN[sp.key] ? ' active' : ''}"${n === SS_SPAN[sp.key] ? ` style="background:${sp.color};border-color:${sp.color}"` : ''} onclick="setSeasonSpan('${sp.key}',${n})">${n}m</div>`).join('');
     const chips = sp.metrics.map(k => `<div class="vc-chip${k === m ? ' active' : ''}"${k === m ? ` style="background:${sp.color};border-color:${sp.color}"` : ''} onclick="setSeasonMetric('${sp.key}','${k}')">${MLAB[k]}</div>`).join('');
 
     // per-session averages, this year so far vs the same period last year
@@ -5351,7 +5410,7 @@ function renderHomeSeason(){
     html += `
       <div class="ss-card" style="border-left-color:${sp.color}">
         <div class="ss-title"><span class="ss-ico" style="color:${sp.color}">${sp.icon}</span> ${sp.label} <span class="ss-yr">${curYear} vs ${prevYear}</span></div>
-        <div class="vc-seg" style="margin:0 0 10px">${chips}</div>
+        <div class="vc-seg" style="margin:0 0 10px">${chips}<div style="display:flex;gap:6px;margin-left:auto">${spanChips}</div></div>
         <div class="ss-hero" style="margin-bottom:4px"><span class="n" style="color:${sp.color}">${ssFmt(ch.curNow, m)}</span><span class="u">${nTxt}</span></div>
         ${heroDelta}
         ${ch.svg}
