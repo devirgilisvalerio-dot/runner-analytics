@@ -466,7 +466,7 @@ td b{ font-family:var(--font-mono); }
 .vc-left{ flex:0 0 300px; min-width:260px; }
 .vc-curlbl{ font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
 .vc-top{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; }   /* month left · total right, one line (like the month cards) */
-.vc-top .vc-curlbl{ margin-bottom:0; white-space:nowrap; }
+.vc-top .vc-curlbl{ margin-bottom:0; white-space:nowrap; font-size:20px; }   /* current month, full name */
 .vc-top .vc-big{ white-space:nowrap; }
 .vc-big{ font-family:var(--font-display); font-weight:800; font-size:62px; line-height:1; }
 .vc-big .u{ font-size:25px; color:var(--muted); font-weight:700; margin-left:2px; }
@@ -1460,7 +1460,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>01-Jan-2027 23:12 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>01-Jan-2027 23:27 CET</code></div>
   </div>
 </div>
 
@@ -5133,7 +5133,9 @@ function renderHomeVolume(){
   const bigNum = VOL_METRIC==='time'
     ? `${Math.floor(volVal(cur)/60)}<span class="u">h</span> ${Math.round(volVal(cur)%60)}<span class="u">m</span>`
     : `${Math.round(volVal(cur))}<span class="u">km</span>`;
-  document.getElementById('vcCurlbl').textContent = cur.lbl;
+  // current month only: full name (the month cards and chart labels keep the 3-letter short form)
+  const VC_FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('vcCurlbl').textContent = VC_FULL[+cur.ym.slice(5,7)-1];
   document.getElementById('vcBig').innerHTML = bigNum;
   // One line per sport: icon · name · volume · days (same order as the month cards). No sports share a line.
   const sline=(icon,name,days,vol)=>
