@@ -380,6 +380,10 @@ td b{ font-family:var(--font-mono); }
 
 /* ── TWO-COL ── */
 .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+/* Overview Training Load by Zone row: equal columns for whichever sports have data (hidden cards drop out) */
+.zl-row{ display:flex; gap:20px; align-items:flex-start; }
+.zl-row > .card{ flex:1 1 0; min-width:0; margin-bottom:0; }
+@media(max-width:700px){ .zl-row{ flex-direction:column; align-items:stretch; gap:14px; } }
 
 .footer{
   margin-top:30px; text-align:center; color:var(--muted);
@@ -461,11 +465,15 @@ td b{ font-family:var(--font-mono); }
 .vc-hero{ display:flex; align-items:center; gap:34px; flex-wrap:wrap; }
 .vc-left{ flex:0 0 300px; min-width:260px; }
 .vc-curlbl{ font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.vc-top{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; }   /* month left · total right, one line (like the month cards) */
+.vc-top .vc-curlbl{ margin-bottom:0; white-space:nowrap; }
+.vc-top .vc-big{ white-space:nowrap; }
 .vc-big{ font-family:var(--font-display); font-weight:800; font-size:62px; line-height:1; }
 .vc-big .u{ font-size:25px; color:var(--muted); font-weight:700; margin-left:2px; }
 .vc-meta{ font-family:var(--font-mono); font-size:13px; color:var(--muted2); line-height:1.9; margin-top:10px; }
 .vc-meta .ic{ width:14px; height:14px; vertical-align:-2px; }
 .vc-spark{ flex:1 1 420px; min-width:300px; height:170px; position:relative; }
+@media(max-width:700px){ .vc-hero{ gap:12px; } .vc-left{ flex:1 1 100%; min-width:0; } .vc-spark{ flex:1 1 100%; min-width:0; } }   /* phone: hero row + chart use the full card width */
 .vc-cards{ display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-top:22px; }
 .vc-mcard{ background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:7px 14px; }
 .vc-mcard.avg{ border-color:var(--accent); }
@@ -490,7 +498,7 @@ td b{ font-family:var(--font-mono); }
 @media(max-width:700px){ .two-col{ grid-template-columns:1fr; } }
 
 @media(max-width:480px){
-  body{ padding:14px 10px 30px; }
+  body{ padding:14px 6px 30px; }
   .container{ overflow-x:hidden; }
   .header{ gap:10px; margin-bottom:20px; }
   .header-top{ align-items:center; gap:10px; }
@@ -509,7 +517,7 @@ td b{ font-family:var(--font-mono); }
   .stat-value{ font-size:24px; }
   .stat-sub{ font-size:11px; margin-top:5px; }
   .main-grid{ gap:14px; }
-  .card{ padding:8px 14px; margin-bottom:12px; }
+  .card{ padding:8px 10px; margin-bottom:12px; }
   .card-title{ font-size:15px; margin-bottom:14px; }
   .two-col{ grid-template-columns:1fr; gap:14px; }
   .chart-box{ height:220px; }
@@ -586,7 +594,7 @@ td b{ font-family:var(--font-mono); }
 .ss-leg i{ display:inline-block; width:14px; height:3px; border-radius:2px; margin-right:6px; vertical-align:3px; }
 .ss-leg b{ color:var(--text); }
 @media(max-width:700px){
-  .ss-card{ padding:9px 18px; }
+  .ss-card{ padding:9px 11px; }
   .ss-title{ font-size:16px; }
   .ss-hero .n{ font-size:40px; }
   .ss-hero .u{ font-size:12px; }
@@ -699,6 +707,7 @@ td b{ font-family:var(--font-mono); }
         <div class="vc-avgsel">
           <span class="vc-avglbl">Avg over</span>
           <div class="vc-chip" onclick="setVolAvg(3)" id="vcAvg3">3m</div>
+          <div class="vc-chip" onclick="setVolAvg(5)" id="vcAvg5" style="display:none">5m</div>
           <div class="vc-chip" onclick="setVolAvg(6)" id="vcAvg6">6m</div>
           <div class="vc-chip" onclick="setVolAvg(9)" id="vcAvg9">9m</div>
           <div class="vc-chip" onclick="setVolAvg(12)" id="vcAvg12">12m</div>
@@ -707,8 +716,7 @@ td b{ font-family:var(--font-mono); }
       </div>
       <div class="vc-hero">
         <div class="vc-left">
-          <div class="vc-curlbl" id="vcCurlbl"></div>
-          <div class="vc-big" id="vcBig"></div>
+          <div class="vc-top"><div class="vc-curlbl" id="vcCurlbl"></div><div class="vc-big" id="vcBig"></div></div>
           <div class="vc-meta" id="vcMeta"></div>
         </div>
         <div class="vc-spark"><canvas id="vcSpark"></canvas></div>
@@ -756,8 +764,8 @@ td b{ font-family:var(--font-mono); }
       </div>
     </div>
 
-    <!-- HOME: Training Load by Zone side by side (last 12 activities) -->
-    <div class="two-col" style="margin-bottom:20px;align-items:start;">
+    <!-- HOME: Training Load by Zone side by side (last 12 activities): Running · Cycling · Indoor -->
+    <div class="zl-row" style="margin-bottom:20px;">
       <div class="card" id="homeZoneLoadRunSection" style="display:none;">
         <div class="card-title"><span>Training Load by Zone</span> <span id="homeZoneLoadRunTitle" style="font-size:12px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">— Running · last 12</span></div>
         <div class="chart-box-lg"><canvas id="homeZoneLoadRun"></canvas></div>
@@ -767,6 +775,11 @@ td b{ font-family:var(--font-mono); }
         <div class="card-title"><span>Training Load by Zone</span> <span id="homeZoneLoadBikeTitle" style="font-size:12px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">— Cycling · last 12</span></div>
         <div class="chart-box-lg"><canvas id="homeZoneLoadBike"></canvas></div>
         <div id="zoneLoadLegendHomeBike" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-family:var(--font-mono);font-size:12px;color:var(--muted2);"></div>
+      </div>
+      <div class="card" id="homeZoneLoadIndoorSection" style="display:none;">
+        <div class="card-title"><span>Training Load by Zone</span> <span id="homeZoneLoadIndoorTitle" style="font-size:12px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">— Indoor · last 12</span></div>
+        <div class="chart-box-lg"><canvas id="homeZoneLoadIndoor"></canvas></div>
+        <div id="zoneLoadLegendHomeIndoor" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-family:var(--font-mono);font-size:12px;color:var(--muted2);"></div>
       </div>
     </div>
 
@@ -1394,7 +1407,7 @@ td b{ font-family:var(--font-mono); }
           Max HR:
           <input id="indoorMaxHrInput" type="number" value="187" min="140" max="220"
             style="width:56px;background:var(--card2);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--font-mono);font-size:14px;padding:3px 6px;outline:none;text-align:center;"
-            oninput="renderIndoorHrZones(lastIndoorRenderedData||[]); renderIndoorPolarized(lastIndoorRenderedData||[]); renderIndoorZoneLoad(lastIndoorRenderedData||[]); renderIndoorFitness(lastIndoorRenderedData||[]);">
+            oninput="renderIndoorHrZones(lastIndoorRenderedData||[]); renderIndoorPolarized(lastIndoorRenderedData||[]); renderIndoorZoneLoad(lastIndoorRenderedData||[]); renderIndoorFitness(lastIndoorRenderedData||[]); renderHomeIndoorZoneLoad();">
         </span>
       </div>
       <div id="indoorHrZoneContainer">
@@ -1447,7 +1460,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>01-Jan-2027 21:50 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>01-Jan-2027 22:57 CET</code></div>
   </div>
 </div>
 
@@ -4440,11 +4453,15 @@ function indoorZoneMinSlices(run, maxHr){
 }
 
 /* INDOOR: TRAINING LOAD BY ZONE — minutes per session, area colored by HR zone */
-function renderIndoorZoneLoad(data) {
-  destroyChart('indoorZoneLoad');
-  const canvas = document.getElementById('indoorZoneLoad');
+// opt (Overview copy): { canvasId, sectionId, legendId, n } — fixed last n, no Activities controls.
+// Without opt it draws the Indoor tab chart as before.
+function renderIndoorZoneLoad(data, opt) {
+  const home = !!opt;
+  const canvasId = home ? opt.canvasId : 'indoorZoneLoad';
+  destroyChart(canvasId);
+  const canvas = document.getElementById(canvasId);
   if(!canvas) return;
-  const section = document.getElementById('indoorZoneLoadSection');
+  const section = document.getElementById(home ? opt.sectionId : 'indoorZoneLoadSection');
   const maxHr = indoorMaxHr();
 
   const all = [...data].filter(r => r.durationSec > 0).sort((a,b) => new Date(a.date)-new Date(b.date));
@@ -4452,9 +4469,10 @@ function renderIndoorZoneLoad(data) {
   if(withZones.length < 2){ if(section) section.style.display = 'none'; return; }
   if(section) section.style.display = '';
 
-  buildZoneLoadControls('zoneLoadControlsIndoor');
-  const shown = ZONELOAD_N > 0 ? all.slice(-ZONELOAD_N) : all;   // same "Activities" window as Running/Cycling
-  { const e = document.getElementById('zoneLoadNoteIndoor'); if(e) e.textContent = `Showing ${shown.length} of ${all.length} activit${all.length === 1 ? 'y' : 'ies'}`; }
+  if(!home) buildZoneLoadControls('zoneLoadControlsIndoor');
+  const nShow = home ? opt.n : ZONELOAD_N;
+  const shown = nShow > 0 ? all.slice(-nShow) : all;   // same "Activities" window as Running/Cycling
+  if(!home){ const e = document.getElementById('zoneLoadNoteIndoor'); if(e) e.textContent = `Showing ${shown.length} of ${all.length} activit${all.length === 1 ? 'y' : 'ies'}`; }
   const labels = shown.map(r => r.date);
   const mins   = shown.map(r => +(r.durationSec/60).toFixed(1));
   const zoneSeries = ZONELOAD_ZONES.map(() => []);
@@ -4481,10 +4499,10 @@ function renderIndoorZoneLoad(data) {
     fill: false, pointRadius: 3, pointBackgroundColor: '#e6edf3', stack: 'total', order: 1, yAxisID: 'y',
   });
 
-  renderZoneLoadLegend('zoneLoadLegendIndoor', noHrMin.some(v => v > 0));
+  renderZoneLoadLegend(home ? opt.legendId : 'zoneLoadLegendIndoor', noHrMin.some(v => v > 0));
 
   const ctx = canvas.getContext('2d');
-  charts['indoorZoneLoad'] = new Chart(ctx, {
+  charts[canvasId] = new Chart(ctx, {
     type: 'line',
     data: { labels, datasets },
     options: {
@@ -4516,6 +4534,11 @@ function renderIndoorZoneLoad(data) {
       }
     }
   });
+}
+
+/* OVERVIEW: Training Load by Zone — Indoor, last 12 sessions (minutes, same chart as the Indoor tab) */
+function renderHomeIndoorZoneLoad(){
+  renderIndoorZoneLoad(allIndoor || [], { canvasId:'homeZoneLoadIndoor', sectionId:'homeZoneLoadIndoorSection', legendId:'zoneLoadLegendHomeIndoor', n:12 });
 }
 
 /* INDOOR: FITNESS / FATIGUE / FORM (CTL/ATL/TSB via TRIMP) — self-contained copy */
@@ -5004,8 +5027,9 @@ let VOL_METRIC='time';   // 'time' (minutes) | 'km'
 let VOL_AVG=null;        // months used for the average + # of closed-month cards (null → default by device)
 let volChart=null;
 function volIsPhone(){ return typeof window!=='undefined' && window.innerWidth<=700; }
-function volChartMonths(){ return volIsPhone() ? 6 : 12; }   // chart window
-function volAvgWindow(){ return VOL_AVG || (volIsPhone() ? 3 : 9); }   // avg + card count (default 3 phone / 9 PC)
+function volChartMonths(){ return volIsPhone() ? 8 : 12; }   // chart window
+const VOL_AVG_OPTS = () => volIsPhone() ? [5,9,12,24] : [3,6,9,12,24];   // avg chips per device
+function volAvgWindow(){ return (VOL_AVG && VOL_AVG_OPTS().includes(VOL_AVG)) ? VOL_AVG : (volIsPhone() ? 5 : 9); }   // avg + card count (default 5 phone / 9 PC)
 
 // Aggregate all activities into per-calendar-month buckets (run + bike split).
 function volMonthlyData(){
@@ -5058,7 +5082,9 @@ function renderHomeVolume(){
   volLastPhone=volIsPhone();
   // reflect the active avg window in the chips
   const aw=volAvgWindow();
-  [3,6,9,12,24].forEach(n=>{ const el=document.getElementById('vcAvg'+n); if(el) el.classList.toggle('active',n===aw); });
+  const opts=VOL_AVG_OPTS();
+  [3,5,6,9,12,24].forEach(n=>{ const el=document.getElementById('vcAvg'+n); if(!el) return;
+    el.style.display = opts.includes(n) ? '' : 'none'; el.classList.toggle('active',n===aw); });
 
   const d=full.slice(-volChartMonths());   // chart: last 6 (phone) / 12 (PC) months
   const cur=d[d.length-1];
@@ -5120,7 +5146,7 @@ function renderHomeVolume(){
   volChart=new Chart(document.getElementById('vcSpark'), { type:'line', plugins:[splitLabels],
     data:{ labels:d.map(x=>x.lbl), datasets },
     options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
-      layout:{ padding:{ top:34, right:22 } },
+      layout:{ padding:{ top:34, right: volIsPhone() ? 12 : 22 } },
       plugins:{ legend:{display:false},
         tooltip:{ enabled:false,   // disabled: we render a custom HTML tooltip below so each sport row can carry its own colour
           filter:item=>item.dataset.label==='_top',
@@ -5157,7 +5183,7 @@ function renderHomeVolume(){
 }
 
 function buildVolCards(full){
-  const w=volAvgWindow();                 // 3/6/9/12/24 closed months (+ avg box)
+  const w=volAvgWindow();                 // PC 3/6/9/12/24 · phone 5/9/12/24 closed months (+ avg box)
   const closed=full.slice(0,-1);          // drop the current (in-progress) month
   const window=closed.slice(-w);          // the last w closed months
   // Indoor is time-only: it adds a third split line/days chip ONLY in Time mode with data.
@@ -5242,7 +5268,9 @@ function hmShort(sec){ const m=Math.round(sec/60); return m>=60 ? `${Math.floor(
 // the per-session averages (pace/speed, distance, time, BPM) vs the same period last year.
 const SS_METRIC = { run:'km', bike:'km', indoor:'h' };
 function setSeasonMetric(sport, m){ SS_METRIC[sport] = m; renderHomeSeason(); }
-const SS_SPAN = { run:12, bike:12, indoor:12 };
+// default zoom by today's date: Jan–Mar → 3m, Apr–Jun → 6m, Jul–Dec → 12m (the chips still override it)
+function ssDefaultSpan(){ const m = new Date().getMonth(); return m < 3 ? 3 : m < 6 ? 6 : 12; }
+const SS_SPAN = { run:ssDefaultSpan(), bike:ssDefaultSpan(), indoor:ssDefaultSpan() };
 // Years compared on all three cards (picked from the Running card's pill). null = this year vs last year.
 const SS_YEARS = { cur:null, prev:null };
 function closeSsYears(){ const b = document.getElementById('ssYearsBox'); if(b) b.remove(); }
@@ -5309,7 +5337,7 @@ function ssMonthClick(e, key, k){
 }
 document.addEventListener('click', e => { const b = document.getElementById('ssMonthBox'); if(b && !b.contains(e.target)) closeSsMonth(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSsMonth(); });
-window.addEventListener('scroll', () => { if(document.getElementById('ssMonthBox')) closeSsMonth(); }, { passive: true });    // chart zoom from January: 3 / 6 / 12 months (default 12)
+window.addEventListener('scroll', () => { if(document.getElementById('ssMonthBox')) closeSsMonth(); }, { passive: true });    // chart zoom from January: 3 / 6 / 12 months (default by date, ssDefaultSpan)
 function setSeasonSpan(sport, n){ SS_SPAN[sport] = n; renderHomeSeason(); }
 function ssDayFrac(dateStr){            // position in its year, 0 … 1 (Jan 1 = 0, Dec 31 ≈ 1)
   const y = +dateStr.slice(0,4), d = new Date(dateStr + 'T12:00:00');
@@ -5403,12 +5431,12 @@ function renderHomeSeason(){
   const prevCut = complete ? `${prevYear}-12-31` : `${prevYear}-${md === '02-29' ? '02-28' : md}`;
   const todayFrac = complete ? 1 : ssDayFrac(todayStr);
   const byDate = l => l.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  // chart width = card inner width. Phone: cards stacked (padding 18px + 3px border).
+  // chart width = card inner width. Phone: cards stacked (padding 11px + 3px/1px border).
   // PC: the cards share one row (gap 14px, padding 14px + 3px left / 1px right border).
   const nCards = 3;   // Running · Cycling · Indoor are ALWAYS shown (an empty sport gets an empty card)
   const phone = window.innerWidth <= 700, hostW = host.clientWidth || 520;
   host.style.setProperty('--ss-n', nCards);
-  const chartW = phone ? hostW - 39 : (hostW - 14 * (nCards - 1)) / nCards - 32;
+  const chartW = phone ? hostW - 26 : (hostW - 14 * (nCards - 1)) / nCards - 32;
 
   const SPORTS = [
     { key:'run',    label:'Running', color:'#00e676', icon:CAL_ICON_RUN,    list:allRuns,   metrics:['km','h','n'] },
@@ -5511,6 +5539,7 @@ function renderHomePage() {
   // ── Home Training Load by Zone (fixed last 12, no filter) ──
   renderZoneLoadChart('homeZoneLoadRun', 'homeZoneLoadRun', allRuns, 'running', 12, null);
   renderZoneLoadChart('homeZoneLoadBike', 'homeZoneLoadBike', allBikes, 'cycling', 12, null);
+  renderHomeIndoorZoneLoad();
   // (ACWR removed from Overview 08-Dec-2026 — still on the Running and Cycling tabs; renderHomeAcwr kept unused)
 }
 
