@@ -1460,7 +1460,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>01-Jan-2027 22:57 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>01-Jan-2027 23:12 CET</code></div>
   </div>
 </div>
 
@@ -3062,13 +3062,44 @@ function zoneKmSlices(run, maxHr){
   return zoneSec.map(s => +(km * s / totalSec).toFixed(3));
 }
 
-function renderZoneLoadLegend(legendId, hasNoHr){
+// seconds spent in each HR zone, summed over the activities shown in the chart
+function zoneSecTotals(list, maxHr){
+  const tot = [0,0,0,0,0];
+  list.forEach(r => {
+    const hist = r.hrHist; if(!hist) return;
+    for(const bpm in hist){
+      const frac = (+bpm) / maxHr; let zi = 0;
+      for(let z = 0; z < ZONELOAD_ZONES.length; z++){ if(frac >= ZONELOAD_ZONES[z].min) zi = z; }
+      tot[zi] += hist[bpm];
+    }
+  });
+  return tot;
+}
+// whole-number % that always add up to 100 (largest remainder)
+function pct100(vals){
+  const t = vals.reduce((a,b) => a + b, 0); if(!t) return vals.map(() => 0);
+  const raw = vals.map(v => v / t * 100), fl = raw.map(Math.floor);
+  let rest = 100 - fl.reduce((a,b) => a + b, 0);
+  raw.map((v,i) => [v - fl[i], i]).sort((a,b) => b[0] - a[0]).forEach(([,i]) => { if(rest > 0){ fl[i]++; rest--; } });
+  return fl;
+}
+// Legend = option B (02-Jan-2027): row 1 "Z1 x%" … "Z5 x%" on one line, row 2 a 100% bar split by
+// zone (width = share of TIME in zone over the activities in the chart; changes with the window).
+function renderZoneLoadLegend(legendId, hasNoHr, zoneSec){
   const el = document.getElementById(legendId);
   if(!el) return;
-  let html = ZONELOAD_ZONES.map(z =>
-    `<span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:${z.color}"></span>${z.label}</span>`
+  const sw = c => `<span style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:${c}"></span>`;
+  const P = pct100(zoneSec || [0,0,0,0,0]);
+  const hasPct = P.some(v => v > 0);
+  let row = ZONELOAD_ZONES.map((z, i) =>
+    `<span style="white-space:nowrap">${sw(z.color)}${z.label.split(' ')[0]}${hasPct ? ` <b style="color:var(--text)">${P[i]}%</b>` : ''}</span>`
   ).join('');
-  if(hasNoHr) html += `<span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:rgba(120,135,150,0.5)"></span>No HR data</span>`;
+  if(hasNoHr) row += `<span style="white-space:nowrap">${sw('rgba(120,135,150,0.5)')}No HR</span>`;
+  let html = `<div style="display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap">${row}</div>`;
+  if(hasPct) html += `<div style="display:flex;height:15px;border-radius:5px;overflow:hidden;margin-top:6px;background:var(--card2)">` +
+    ZONELOAD_ZONES.map((z, i) => P[i] ? `<div style="width:${P[i]}%;background:${z.color};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#0d151d;white-space:nowrap;overflow:hidden">${P[i] >= 9 ? P[i] + '%' : ''}</div>` : '').join('') +
+    `</div>`;
+  el.style.display = 'block';
   el.innerHTML = html;
 }
 
@@ -3157,7 +3188,7 @@ function renderZoneLoadChart(canvasId, chartKey, data, sport, n, noteId){
 
   const legendMap = { runZoneLoad:'zoneLoadLegendRun', bikeZoneLoad:'zoneLoadLegendBike',
                       homeZoneLoadRun:'zoneLoadLegendHomeRun', homeZoneLoadBike:'zoneLoadLegendHomeBike' };
-  renderZoneLoadLegend(legendMap[canvasId], noHrKm.some(v => v > 0));
+  renderZoneLoadLegend(legendMap[canvasId], noHrKm.some(v => v > 0), zoneSecTotals(shown, maxHr));
 
   const ctx = canvas.getContext('2d');
   charts[chartKey] = new Chart(ctx, {
@@ -4499,7 +4530,7 @@ function renderIndoorZoneLoad(data, opt) {
     fill: false, pointRadius: 3, pointBackgroundColor: '#e6edf3', stack: 'total', order: 1, yAxisID: 'y',
   });
 
-  renderZoneLoadLegend(home ? opt.legendId : 'zoneLoadLegendIndoor', noHrMin.some(v => v > 0));
+  renderZoneLoadLegend(home ? opt.legendId : 'zoneLoadLegendIndoor', noHrMin.some(v => v > 0), zoneSecTotals(shown, maxHr));
 
   const ctx = canvas.getContext('2d');
   charts[canvasId] = new Chart(ctx, {
