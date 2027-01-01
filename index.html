@@ -471,6 +471,9 @@ td b{ font-family:var(--font-mono); }
 .vc-mcard.avg{ border-color:var(--accent); }
 .vc-mcard .mc-h{ font-family:var(--font-mono); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
 .vc-mcard.avg .mc-h{ color:var(--accent); }
+.vc-mcard .mc-top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }   /* month left · total right, one line */
+.vc-mcard .mc-top .mc-h{ margin-bottom:0; white-space:nowrap; }
+.vc-mcard .mc-top .mc-v{ white-space:nowrap; }
 .vc-mcard .mc-v{ font-family:var(--font-display); font-size:26px; font-weight:700; line-height:1; }
 .vc-mcard .mc-v .u{ font-size:15px; color:var(--muted); font-weight:700; margin-left:1px; }
 /* one line per sport (run / bike / indoor) — no mixing sports on a line */
@@ -824,8 +827,7 @@ td b{ font-family:var(--font-mono); }
       <div class="filter-group">
         <div class="filter-label">Year</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <div class="shoe-chip active" data-year="2025" onclick="toggleFilterChip(this)">'25</div>
-          <div class="shoe-chip active" data-year="2026" onclick="toggleFilterChip(this)">'26</div>
+          <span id="runYearChips" style="display:contents"></span>
           <input type="number" class="filter-input" id="runFilterYearCustom" placeholder="Year" min="2020" max="2030" style="width:70px;" oninput="applyFilters()">
         </div>
       </div>
@@ -1089,9 +1091,7 @@ td b{ font-family:var(--font-mono); }
         <div class="filter-group">
           <div class="filter-label">Year</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <div class="shoe-chip active" data-bikeyear="pre2025" onclick="toggleBikeFilterChip(this)">&lt;'25</div>
-            <div class="shoe-chip active" data-bikeyear="2025" onclick="toggleBikeFilterChip(this)">'25</div>
-            <div class="shoe-chip active" data-bikeyear="2026" onclick="toggleBikeFilterChip(this)">'26</div>
+            <span id="bikeYearChips" style="display:contents"></span>
             <input type="number" class="filter-input" id="bikeFilterYearCustom" placeholder="Year" min="2020" max="2030" style="width:70px;" oninput="applyBikeFilters()">
           </div>
         </div>
@@ -1333,9 +1333,7 @@ td b{ font-family:var(--font-mono); }
         <div class="filter-group">
           <div class="filter-label">Year</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <div class="shoe-chip active" data-indooryear="pre2025" onclick="toggleIndoorFilterChip(this)">&lt;'25</div>
-            <div class="shoe-chip active" data-indooryear="2025" onclick="toggleIndoorFilterChip(this)">'25</div>
-            <div class="shoe-chip active" data-indooryear="2026" onclick="toggleIndoorFilterChip(this)">'26</div>
+            <span id="indoorYearChips" style="display:contents"></span>
             <input type="number" class="filter-input" id="indoorFilterYearCustom" placeholder="Year" min="2020" max="2030" style="width:70px;" oninput="applyIndoorFilters()">
           </div>
         </div>
@@ -1449,7 +1447,7 @@ td b{ font-family:var(--font-mono); }
     <!-- Build stamp: a quiet serial number baked in at build time, so you can tell a
          freshly built copy from one sitting stale in a Downloads folder. Update the
          <code> below whenever you rebuild the file. -->
-    <div class="buildstamp">Dashboard build <code>29-Dec-2026 14:48 CET</code></div>
+    <div class="buildstamp">Dashboard build <code>01-Jan-2027 21:50 CET</code></div>
   </div>
 </div>
 
@@ -1806,6 +1804,7 @@ function applyActivities(list){
   allRuns   = list.filter(r => r.sport !== 'cycling' && r.sport !== 'indoor');
   allBikes  = list.filter(r => r.sport === 'cycling');
   allIndoor = list.filter(r => r.sport === 'indoor');
+  buildAllYearChips();
   renderHomePage();
   if(allRuns.length){
     populateShoeFilter(allRuns);
@@ -2144,6 +2143,31 @@ function toggleFilterChip(el) {
   applyFilters();
 }
 
+// Year filter chips are built from the synced data: "<'25" (everything before 2025, only if there is
+// any), then one chip per year from 2025 up to the latest year with data — always including the
+// current year. Chips keep their on/off state across rebuilds; new years start ON.
+function yearChipKey(y){ return y < 2025 ? 'pre2025' : String(y); }
+function buildYearChips(containerId, list, attr, toggleFn){
+  const host = document.getElementById(containerId); if(!host) return;
+  const prevState = {};
+  host.querySelectorAll('[data-' + attr + ']').forEach(c => { prevState[c.dataset[attr]] = c.classList.contains('active'); });
+  const years = new Set(list.map(a => +String(a.date || '').slice(0, 4)).filter(y => y > 1900));
+  years.add(new Date().getFullYear());
+  const keys = [];
+  if([...years].some(y => y < 2025)) keys.push('pre2025');
+  [...years].filter(y => y >= 2025).sort((a, b) => a - b).forEach(y => keys.push(String(y)));
+  host.innerHTML = keys.map(k => {
+    const on = prevState[k] !== undefined ? prevState[k] : true;
+    const lbl = k === 'pre2025' ? "&lt;'25" : "'" + k.slice(2);
+    return `<div class="shoe-chip${on ? ' active' : ''}" data-${attr}="${k}" onclick="${toggleFn}(this)">${lbl}</div>`;
+  }).join('');
+}
+function buildAllYearChips(){
+  buildYearChips('runYearChips', allRuns, 'year', 'toggleFilterChip');
+  buildYearChips('bikeYearChips', allBikes, 'bikeyear', 'toggleBikeFilterChip');
+  buildYearChips('indoorYearChips', allIndoor, 'indooryear', 'toggleIndoorFilterChip');
+}
+
 function getFilteredRuns() {
   // Year chips
   const yearChips = document.querySelectorAll('[data-year]');
@@ -2178,9 +2202,7 @@ function getFilteredRuns() {
       if(year !== customYear) return false;
     } else if(yearChips.length) {
       let yearMatch = false;
-      if(activeYears.includes('pre2025') && year < 2025) yearMatch = true;
-      if(activeYears.includes('2025') && year === 2025) yearMatch = true;
-      if(activeYears.includes('2026') && year === 2026) yearMatch = true;
+      if(activeYears.includes(yearChipKey(year))) yearMatch = true;
       if(!yearMatch) return false;
     }
 
@@ -3758,9 +3780,7 @@ function getFilteredBikes() {
       if(year !== customYear) return false;
     } else if(yearChips.length) {
       let yearMatch = false;
-      if(activeYears.includes('pre2025') && year < 2025) yearMatch = true;
-      if(activeYears.includes('2025') && year === 2025) yearMatch = true;
-      if(activeYears.includes('2026') && year === 2026) yearMatch = true;
+      if(activeYears.includes(yearChipKey(year))) yearMatch = true;
       if(!yearMatch) return false;
     }
 
@@ -4313,9 +4333,7 @@ function getFilteredIndoor() {
     if(customYear > 0) { if(year !== customYear) return false; }
     else if(yearChips.length) {
       let yearMatch = false;
-      if(activeYears.includes('pre2025') && year < 2025) yearMatch = true;
-      if(activeYears.includes('2025') && year === 2025) yearMatch = true;
-      if(activeYears.includes('2026') && year === 2026) yearMatch = true;
+      if(activeYears.includes(yearChipKey(year))) yearMatch = true;
       if(!yearMatch) return false;
     }
     return true;
@@ -5154,8 +5172,7 @@ function buildVolCards(full){
     let lines = sline(CAL_ICON_RUN2, daysRun, volUnit(vRun)) + sline(CAL_ICON_BIKE2, daysBike, volUnit(vBike));
     if(showInd && (vInd || daysInd)) lines += sline(CAL_ICON_INDOOR2, daysInd, volUnit(vInd));
     return `<div class="vc-mcard${isAvg?' avg':''}">
-      <div class="mc-h">${title}</div>
-      <div class="mc-v">${bigV}</div>
+      <div class="mc-top"><div class="mc-h">${title}</div><div class="mc-v">${bigV}</div></div>
       ${lines}
     </div>`;
   };
@@ -5165,7 +5182,7 @@ function buildVolCards(full){
   }).join('');
   const n=window.length||1, s=k=>window.reduce((a,x)=>a+x[k],0)/n;
   const aTot=VOL_METRIC==='km'?s('km'):s('min'), aRun=VOL_METRIC==='km'?s('kmRun'):s('minRun'), aBike=VOL_METRIC==='km'?s('kmBike'):s('minBike');
-  if(window.length) html += card(`${window.length}-month avg`, true, aTot, Math.round(s('daysRun')), Math.round(s('daysBike')), Math.round(s('daysInd')), aRun, aBike, s('minInd'));
+  if(window.length) html += card(`${window.length}-m avg`, true, aTot, Math.round(s('daysRun')), Math.round(s('daysBike')), Math.round(s('daysInd')), aRun, aBike, s('minInd'));
   // card grid columns: phone 2/row, PC max 5/row so 6-/9-month windows wrap to 2 rows
   const grid=document.getElementById('vcCards');
   const total=window.length+1;   // closed-month cards + avg box
@@ -5226,6 +5243,36 @@ function hmShort(sec){ const m=Math.round(sec/60); return m>=60 ? `${Math.floor(
 const SS_METRIC = { run:'km', bike:'km', indoor:'h' };
 function setSeasonMetric(sport, m){ SS_METRIC[sport] = m; renderHomeSeason(); }
 const SS_SPAN = { run:12, bike:12, indoor:12 };
+// Years compared on all three cards (picked from the Running card's pill). null = this year vs last year.
+const SS_YEARS = { cur:null, prev:null };
+function closeSsYears(){ const b = document.getElementById('ssYearsBox'); if(b) b.remove(); }
+function openSsYears(e){
+  e.stopPropagation();
+  if(document.getElementById('ssYearsBox')){ closeSsYears(); return; }
+  const thisYear = new Date().getFullYear();
+  const ys = new Set([thisYear]);
+  [...allRuns, ...allBikes, ...allIndoor].forEach(a => { const y = +String(a.date || '').slice(0, 4); if(y > 1900) ys.add(y); });
+  const years = [...ys].sort((a, b) => b - a);
+  const cur = SS_YEARS.cur || thisYear, prev = SS_YEARS.prev || cur - 1;
+  const opt = sel => years.map(y => `<option value="${y}"${y === sel ? ' selected' : ''}>${y}</option>`).join('');
+  const selStyle = 'background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-family:var(--font-mono);font-size:12px;';
+  const box = document.createElement('div');
+  box.id = 'ssYearsBox';
+  box.style.cssText = 'position:fixed;z-index:1000;background:rgba(33,46,60,0.98);border:1px solid #33475a;border-radius:8px;padding:10px 12px;font-family:var(--font-mono);font-size:12px;color:#e8edf2;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+  box.innerHTML = `<select id="ssYearCur" style="${selStyle}">${opt(cur)}</select><span style="color:var(--muted)">vs</span>` +
+                  `<select id="ssYearPrev" style="${selStyle}">${opt(prev)}</select>` +
+                  `<span onclick="SS_YEARS.cur=null;SS_YEARS.prev=null;closeSsYears();renderHomeSeason();" style="cursor:pointer;color:var(--muted);margin-left:4px;text-decoration:underline">reset</span>`;
+  box.addEventListener('click', ev => ev.stopPropagation());
+  document.body.appendChild(box);
+  const apply = () => { const c = +document.getElementById('ssYearCur').value, p = +document.getElementById('ssYearPrev').value;
+    SS_YEARS.cur = c === thisYear && p === thisYear - 1 ? null : c; SS_YEARS.prev = SS_YEARS.cur === null ? null : p; renderHomeSeason(); };
+  box.querySelectorAll('select').forEach(sl => sl.addEventListener('change', apply));
+  const r = e.currentTarget.getBoundingClientRect(), bw = box.offsetWidth;
+  box.style.left = Math.max(8, Math.min(window.innerWidth - bw - 8, r.right - bw)) + 'px';
+  box.style.top = (r.bottom + 6) + 'px';
+}
+document.addEventListener('click', () => closeSsYears());
+window.addEventListener('scroll', () => closeSsYears(), { passive: true });
 const SS_MONTHS = {};   // per sport: { cur:[{v,n}×12], prev:[…], … } for the month tap box
 function closeSsMonth(){ const b = document.getElementById('ssMonthBox'); if(b) b.remove(); document.querySelectorAll('.ss-hit').forEach(r => r.setAttribute('fill-opacity', '0')); }
 function ssMonthClick(e, key, k){
@@ -5305,7 +5352,9 @@ function ssChart(sp, prevList, curList, todayFrac, m, prevYear, W, span){
   R = 12 + Math.ceil(7.6 * Math.max(curLab.length, prevLab.length));  // room for the end labels (12.5px bold ≈ 7.6px/char)
   L = 9 + Math.ceil(6.1 * String(Math.round(maxV / 1.06)).length);      // 10px mono ≈ 6.1px per digit
   const X = f => L + f / F * (W - L - R), Y = v => H - B - v / maxV * (H - T - B);
-  const path = p => p.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ');
+  // cumulative = STAIRCASE: flat until the next activity, then a step up (a straight segment
+  // between two activities would fake a steady climb over weeks with no sessions)
+  const path = p => p.map((q, i) => i ? `H${X(q[0]).toFixed(1)} V${Y(q[1]).toFixed(1)}` : `M${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`).join(' ');
   const MON = span === 12 ? ['J','F','M','A','M','J','J','A','S','O','N','D']
                           : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   let g = '';
@@ -5315,7 +5364,7 @@ function ssChart(sp, prevList, curList, todayFrac, m, prevYear, W, span){
     g += `<path d="${path(prev)}" fill="none" stroke="#c9cfd6" stroke-opacity=".7" stroke-width="2"/>`;
     g += `<circle cx="${X(F)}" cy="${Y(prevEnd)}" r="3" fill="#c9cfd6"/>` +
          `<text x="${X(F) + 7}" y="${Y(prevEnd) + 4}" style="fill:var(--text);font-size:12.5px;font-weight:700">${ssFmt(prevEnd, m)}</text>`;
-    if(todayFrac <= F)   // "last year at today" only makes sense while today is inside the zoom
+    if(todayFrac <= F && todayFrac < 1 && prevAtToday > 0)   // inside the zoom, year not complete, something to compare
       g += `<line x1="${X(0)}" x2="${X(todayFrac)}" y1="${Y(prevAtToday)}" y2="${Y(prevAtToday)}" stroke="#c9cfd6" stroke-dasharray="3 3" stroke-opacity=".6"/>` +
            `<text x="${X(0) + 4}" y="${Y(prevAtToday) - 6}" style="fill:var(--text);font-size:10.5px">${prevYear} today · ${ssFmt(prevAtToday, m)}</text>`;
   }
@@ -5346,10 +5395,13 @@ function renderHomeSeason(){
   const all = [...allRuns, ...allBikes, ...allIndoor].filter(a => a.date);
   if(!all.length){ host.innerHTML = ''; return; }
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const curYear = +todayStr.slice(0, 4), prevYear = curYear - 1;
-  const prevCut = ssSameDateLastYear(todayStr);
-  const todayFrac = ssDayFrac(todayStr);
+  const realToday = new Date().toISOString().slice(0, 10), thisYear = +realToday.slice(0, 4);
+  const curYear = SS_YEARS.cur || thisYear, prevYear = SS_YEARS.prev || curYear - 1;
+  const complete = curYear < thisYear;                      // a past year → whole year vs whole year
+  const todayStr = complete ? `${curYear}-12-31` : curYear > thisYear ? `${curYear}-01-01` : realToday;
+  const md = todayStr.slice(5);
+  const prevCut = complete ? `${prevYear}-12-31` : `${prevYear}-${md === '02-29' ? '02-28' : md}`;
+  const todayFrac = complete ? 1 : ssDayFrac(todayStr);
   const byDate = l => l.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   // chart width = card inner width. Phone: cards stacked (padding 18px + 3px border).
   // PC: the cards share one row (gap 14px, padding 14px + 3px left / 1px right border).
@@ -5374,15 +5426,16 @@ function renderHomeSeason(){
     const m = sp.metrics.includes(SS_METRIC[sp.key]) ? SS_METRIC[sp.key] : sp.metrics[0];
     const ch = ssChart(sp, prevAll, curList, todayFrac, m, prevYear, chartW, SS_SPAN[sp.key]);
     const byMonth = list => { const o = Array.from({ length: 12 }, () => ({ v: 0, n: 0 })); list.forEach(a => { const k = +a.date.slice(5, 7) - 1; o[k].v += ssVal(a, m); o[k].n++; }); return o; };
-    SS_MONTHS[sp.key] = { cur: byMonth(curList), prev: byMonth(prevAll), curYear, prevYear, m, color: sp.color, label: sp.label, todayMonth: +todayStr.slice(5, 7) - 1, hasPrev: prevAll.length > 0 };
+    SS_MONTHS[sp.key] = { cur: byMonth(curList), prev: byMonth(prevAll), curYear, prevYear, m, color: sp.color, label: sp.label, todayMonth: complete ? 12 : +todayStr.slice(5, 7) - 1, hasPrev: prevAll.length > 0 };
     const cur = seasonAgg(curList), prev = seasonAgg(prevYtd);   // averages: same period both years
 
     // hero: total so far + delta vs the same date last year
     const d = ch.curNow - ch.prevAtToday;
     const heroDelta = noData ? `<div class="ss-d flat">no sessions yet</div>` : prevAll.length
-      ? seasonDelta(`${d >= 0 ? '+' : ''}${ssFmt(d, m)}${ch.prevAtToday > 0 ? ` (${d >= 0 ? '+' : ''}${Math.round(d / ch.prevAtToday * 100)}%)` : ''} vs same date ${prevYear}`, d > 0 ? 1 : d < 0 ? -1 : 0)
+      ? seasonDelta(`${d >= 0 ? '+' : ''}${ssFmt(d, m)}${ch.prevAtToday > 0 ? ` (${d >= 0 ? '+' : ''}${Math.round(d / ch.prevAtToday * 100)}%)` : ''} vs ${complete ? '' : 'same date '}${prevYear}`, d > 0 ? 1 : d < 0 ? -1 : 0)
       : `<div class="ss-d flat">new this year</div>`;
-    const nTxt = m === 'n' ? `sessions so far in ${curYear}` : `so far in ${curYear} · ${curList.length} session${curList.length === 1 ? '' : 's'}`;
+    const inTxt = complete ? `in ${curYear}` : `so far in ${curYear}`;
+    const nTxt = m === 'n' ? `sessions ${inTxt}` : `${inTxt} · ${curList.length} session${curList.length === 1 ? '' : 's'}`;
     const spanChips = [3, 6, 12].map(n => `<div class="vc-chip${n === SS_SPAN[sp.key] ? ' active' : ''}"${n === SS_SPAN[sp.key] ? ` style="background:${sp.color};border-color:${sp.color}"` : ''} onclick="setSeasonSpan('${sp.key}',${n})">${n}m</div>`).join('');
     const chips = sp.metrics.map(k => `<div class="vc-chip${k === m ? ' active' : ''}"${k === m ? ` style="background:${sp.color};border-color:${sp.color}"` : ''} onclick="setSeasonMetric('${sp.key}','${k}')">${MLAB[k]}</div>`).join('');
 
@@ -5419,7 +5472,9 @@ function renderHomeSeason(){
 
     html += `
       <div class="ss-card" style="border-left-color:${sp.color}">
-        <div class="ss-title"><span class="ss-ico" style="color:${sp.color}">${sp.icon}</span> ${sp.label} <span class="ss-yr">${curYear} vs ${prevYear}</span></div>
+        <div class="ss-title"><span class="ss-ico" style="color:${sp.color}">${sp.icon}</span> ${sp.label} ${sp.key === 'run'
+          ? `<span class="ss-yr" style="cursor:pointer" onclick="openSsYears(event)" title="Choose the years to compare">${curYear} vs ${prevYear} ▾</span>`
+          : `<span class="ss-yr">${curYear} vs ${prevYear}</span>`}</div>
         <div class="vc-seg" style="margin:0 0 10px">${chips}<div style="display:flex;gap:6px;margin-left:auto">${spanChips}</div></div>
         <div class="ss-hero" style="margin-bottom:4px"><span class="n" style="color:${sp.color}">${ssFmt(ch.curNow, m)}</span><span class="u">${nTxt}</span></div>
         ${heroDelta}
